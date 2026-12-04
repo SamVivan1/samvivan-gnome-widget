@@ -23,9 +23,14 @@ import logging
 import os
 import secrets
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from bambu_client import BambuClient
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from camera import BambuCameraSource, CameraManager, MockCameraSource
+from timelapse import TimelapseRecorder
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 _LOGGER = logging.getLogger("bambu_bridge")
@@ -72,12 +77,21 @@ def _resolve_token() -> tuple[str, str]:
 MOCK = _env_flag("BAMBU_MOCK")
 API_TOKEN, API_TOKEN_SOURCE = _resolve_token()
 
+camera = CameraManager(
+    MockCameraSource() if MOCK else BambuCameraSource(_env("BAMBU_IP"), _env("BAMBU_ACCESS_CODE"))
+)
+recorder = TimelapseRecorder(
+    Path(_env("TIMELAPSE_DIR") or os.path.join(os.getcwd(), "data", "timelapse")), camera
+)
+
 client = BambuClient(
     printer_ip=_env("BAMBU_IP"),
     access_code=_env("BAMBU_ACCESS_CODE"),
     serial=_env("BAMBU_SERIAL"),
     poll_seconds=float(_env("BAMBU_POLL", "1.0") or "1.0"),
     mock=MOCK,
+    camera=camera,
+    recorder=recorder,
 )
 
 
@@ -144,8 +158,8 @@ def root() -> dict:
         "service": "bambu-bridge",
         "ok": True,
         "mock": MOCK,
-        "endpoints": ["/health", "/status"],
-    };
+        "endpoints": ["/health", "/status", "/camera/frame", "/timelapse"],
+    }
 
 
 @app.get("/health")
@@ -162,7 +176,36 @@ def health(_: None = Depends(require_token)) -> dict:
 def status_endpoint(_: None = Depends(require_token)) -> dict:
     payload = client.status()
     payload["ok"] = True
+    payload["camera"] = {"active": camera.active, "last_frame_at": camera.last_frame_at}
     return payload
+
+
+_NO_STORE = {"Cache-Control": "no-store"}
+
+
+@app.get("/camera/frame")
+def camera_frame(_: None = Depends(require_token)) -> Response:
+    """Latest JPEG. Each call keeps the camera open for 30 s more."""
+    camera.touch_viewer()
+    frame = camera.frame()
+    if frame is None:
+        return JSONResponse({"ok": True, "warming": True}, status_code=202, headers=_NO_STORE)
+    jpeg, captured_at = frame
+    return Response(jpeg, media_type="image/jpeg",
+                    headers={**_NO_STORE, "X-Captured-At": f"{captured_at:.3f}"})
+
+
+@app.get("/timelapse")
+def timelapse_list(_: None = Depends(require_token)) -> dict:
+    return {"ok": True, "jobs": recorder.list_jobs()}
+
+
+@app.get("/timelapse/{key}/video")
+def timelapse_video(key: str, _: None = Depends(require_token)) -> FileResponse:
+    path = recorder.video_path(key)
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
+    return FileResponse(path, media_type="video/mp4", filename=f"{key}.mp4")
 
 
 if __name__ == "__main__":  # pragma: no cover
