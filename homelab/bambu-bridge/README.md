@@ -69,6 +69,34 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8083/status | jq
 | `GET`  | `/camera/frame` | Bearer token | Latest camera JPEG (see below) |
 | `GET`  | `/timelapse` | Bearer token | Recorded print jobs |
 | `GET`  | `/timelapse/{key}/video` | Bearer token | Rendered MP4 of one job |
+| `POST` | `/control/{action}` | Bearer token + `BAMBU_CONTROL=1` | `pause`, `resume`, `stop`, `light_on`, `light_off` |
+| `POST` | `/print?filename=&plate=1&use_ams=false&ams_slot=` | Bearer token + `BAMBU_CONTROL=1` | Body: sliced `.gcode.3mf`; uploads over FTPS and starts it |
+| `GET`  | `/power` | Bearer token | Home Assistant plug state |
+| `POST` | `/power/{on\|off}` | Bearer token + `BAMBU_CONTROL=1` | Switch the printer plug |
+
+### Control (pause, light, print, power)
+
+Off unless `BAMBU_CONTROL=1`: without it every control call answers `403`, so a
+leaked token can only read. The printer itself must have **Developer Mode** on
+(LAN Only + Developer Mode on the printer screen), otherwise it rejects
+third-party print commands with HMS `0500-0500-0001-0007`.
+
+- Commands are checked against the current state first and refused with `409`
+  when they make no sense: `pause` only while RUNNING/PREPARE, `resume` only
+  while PAUSE, `stop` only while PREPARE/RUNNING/PAUSE, `/print` only when the
+  printer is not printing. `503` when the printer is not connected, `502` when
+  the printer (or Home Assistant) rejects the command.
+- `/print`: body is the raw file (`Content-Type: application/octet-stream`, max
+  200 MB, must be a zip). `filename` is sanitized to `[A-Za-z0-9 ._-]` and saved
+  as `<stem>.gcode.3mf`; the printer reports that stem as the job name, which
+  the ProtoPrime app uses to match the job to an order part. External spool by
+  default (`use_ams=false`, mapping `[-1]`); pass `use_ams=true&ams_slot=N` for AMS.
+  Response: `{"ok": true, "file": "<name>", "plate": 1}`.
+- Power: set `HA_URL`, `HA_TOKEN` (long-lived token) and `HA_PRINTER_SWITCH`
+  (e.g. `switch.printer_plug`). `/power/off` is refused while the printer is
+  printing. `/power` returns `{"configured": bool, "control": bool, "state": "on"|"off"|null}`.
+- `/status` gains `"light": "on"|"off"|null` and
+  `"controls": {"enabled": bool, "actions": [...], "print": bool, "power": bool}`.
 
 ### Camera and timelapse
 

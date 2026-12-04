@@ -1,0 +1,228 @@
+import importlib
+import io
+import json
+import threading
+import zipfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+from fastapi.testclient import TestClient
+
+from control import ControlError, check_action, check_power_off, check_start, sanitize_print_name
+from power import HomeAssistantPower
+
+AUTH = {"Authorization": "Bearer t"}
+
+
+def three_mf() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("Metadata/plate_1.gcode", "G28\n")
+    return buffer.getvalue()
+
+
+# ----------------------------------------------------------------- pure rules
+
+
+@pytest.mark.parametrize(
+    ("action", "state"),
+    [("pause", "RUNNING"), ("pause", "PREPARE"), ("resume", "PAUSE"), ("stop", "PAUSE"), ("light_on", "IDLE"), ("light_off", "RUNNING")],
+)
+def test_allowed_actions(action, state):
+    check_action(action, state, True)
+
+
+@pytest.mark.parametrize(
+    ("action", "state", "code"),
+    [("pause", "IDLE", 409), ("resume", "RUNNING", 409), ("stop", "FINISH", 409), ("explode", "IDLE", 400)],
+)
+def test_refused_actions(action, state, code):
+    with pytest.raises(ControlError) as error:
+        check_action(action, state, True)
+    assert error.value.status == code
+
+
+def test_nothing_is_sent_while_disconnected():
+    with pytest.raises(ControlError) as error:
+        check_action("light_on", "IDLE", False)
+    assert error.value.status == 503
+
+
+def test_start_only_when_idle():
+    check_start("IDLE", True)
+    check_start("FINISH", True)
+    with pytest.raises(ControlError):
+        check_start("RUNNING", True)
+
+
+def test_power_off_refused_mid_print_but_allowed_when_offline():
+    with pytest.raises(ControlError):
+        check_power_off("RUNNING", True)
+    check_power_off("RUNNING", False)
+    check_power_off("IDLE", True)
+
+
+def test_sanitize_print_name():
+    assert sanitize_print_name("../x/Bracket kiri (v2).gcode.3mf") == "Bracket kiri v2.gcode.3mf"
+    assert sanitize_print_name("plate.3mf") == "plate.gcode.3mf"
+    with pytest.raises(ControlError):
+        sanitize_print_name("model.stl")
+    with pytest.raises(ControlError):
+        sanitize_print_name("().3mf")
+
+
+# ------------------------------------------------------------- home assistant
+
+
+class _FakeHA(BaseHTTPRequestHandler):
+    state = "off"
+    calls: list = []
+
+    def _reply(self, payload, code=200):
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):  # noqa: N802
+        if self.headers.get("Authorization") != "Bearer ha":
+            return self._reply({}, 401)
+        self._reply({"state": _FakeHA.state})
+
+    def do_POST(self):  # noqa: N802
+        length = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(length) or b"{}")
+        _FakeHA.calls.append((self.path, body))
+        _FakeHA.state = "on" if self.path.endswith("turn_on") else "off"
+        self._reply([])
+
+    def log_message(self, *_args):
+        pass
+
+
+@pytest.fixture()
+def fake_ha():
+    server = HTTPServer(("127.0.0.1", 0), _FakeHA)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    _FakeHA.state = "off"
+    _FakeHA.calls = []
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+
+
+def test_home_assistant_power(fake_ha):
+    power = HomeAssistantPower(fake_ha, "ha", "switch.printer_plug")
+    assert power.configured
+    assert power.state() == "off"
+    power.set(True)
+    assert power.state() == "on"
+    assert _FakeHA.calls[-1] == ("/api/services/switch/turn_on", {"entity_id": "switch.printer_plug"})
+
+
+def test_home_assistant_unconfigured_or_unreachable():
+    assert HomeAssistantPower("", "", "").state() is None
+    with pytest.raises(ControlError) as error:
+        HomeAssistantPower("", "", "").set(True)
+    assert error.value.status == 404
+    with pytest.raises(ControlError) as error:
+        HomeAssistantPower("http://127.0.0.1:9", "ha", "switch.x", timeout=0.5).set(False)
+    assert error.value.status == 502
+
+
+# ------------------------------------------------------------------ endpoints
+
+
+def make_app(tmp_path, monkeypatch, control: bool, ha_url: str = ""):
+    monkeypatch.setenv("BAMBU_MOCK", "1")
+    monkeypatch.setenv("API_TOKEN", "t")
+    monkeypatch.setenv("TIMELAPSE_DIR", str(tmp_path / "timelapse"))
+    monkeypatch.setenv("BAMBU_CONTROL", "1" if control else "0")
+    monkeypatch.setenv("HA_URL", ha_url)
+    monkeypatch.setenv("HA_TOKEN", "ha" if ha_url else "")
+    monkeypatch.setenv("HA_PRINTER_SWITCH", "switch.printer_plug" if ha_url else "")
+    import app as app_module
+
+    return importlib.reload(app_module)
+
+
+def wait_state(client, state):
+    import time
+
+    deadline = time.time() + 3
+    while time.time() < deadline:
+        if client.get("/status", headers=AUTH).json()["job"]["state"] == state:
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def test_control_is_off_by_default(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=False)
+    with TestClient(module.app) as client:
+        assert client.get("/status", headers=AUTH).json()["controls"]["enabled"] is False
+        assert client.post("/control/pause", headers=AUTH).status_code == 403
+        assert client.post("/print?filename=a.gcode.3mf", headers=AUTH, content=three_mf()).status_code == 403
+        assert client.post("/power/on", headers=AUTH).status_code == 403
+
+
+def test_control_requires_token(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    with TestClient(module.app) as client:
+        assert client.post("/control/pause").status_code == 401
+        assert client.post("/print?filename=a.gcode.3mf", content=three_mf()).status_code == 401
+
+
+def test_pause_resume_stop_and_light(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    with TestClient(module.app) as client:
+        assert wait_state(client, "RUNNING")
+        assert client.post("/control/resume", headers=AUTH).status_code == 409
+        assert client.post("/control/pause", headers=AUTH).json() == {"ok": True, "action": "pause"}
+        assert client.get("/status", headers=AUTH).json()["job"]["state"] == "PAUSE"
+        assert client.post("/control/resume", headers=AUTH).status_code == 200
+        assert client.post("/control/light_off", headers=AUTH).status_code == 200
+        assert client.get("/status", headers=AUTH).json()["light"] == "off"
+        assert client.post("/control/stop", headers=AUTH).status_code == 200
+        assert client.get("/status", headers=AUTH).json()["job"]["state"] == "IDLE"
+        assert client.post("/control/stop", headers=AUTH).status_code == 409
+
+
+def test_print_upload(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    with TestClient(module.app) as client:
+        assert wait_state(client, "RUNNING")
+        busy = client.post("/print?filename=Bracket.gcode.3mf", headers=AUTH, content=three_mf())
+        assert busy.status_code == 409
+        client.post("/control/stop", headers=AUTH)
+        assert client.post("/print?filename=model.stl", headers=AUTH, content=three_mf()).status_code == 400
+        assert client.post("/print?filename=a.gcode.3mf", headers=AUTH, content=b"not a zip").status_code == 400
+        started = client.post("/print?filename=Bracket kiri.gcode.3mf&plate=2", headers=AUTH, content=three_mf())
+        assert started.status_code == 200, started.text
+        assert started.json() == {"ok": True, "file": "Bracket kiri.gcode.3mf", "plate": 2}
+        job = client.get("/status", headers=AUTH).json()["job"]
+        assert job["state"] == "RUNNING"
+        assert job["file"] == "Bracket kiri.gcode.3mf"
+
+
+def test_power_endpoints(tmp_path, monkeypatch, fake_ha):
+    module = make_app(tmp_path, monkeypatch, control=True, ha_url=fake_ha)
+    with TestClient(module.app) as client:
+        assert client.get("/status", headers=AUTH).json()["controls"]["power"] is True
+        assert client.get("/power", headers=AUTH).json()["state"] == "off"
+        assert client.post("/power/on", headers=AUTH).json() == {"ok": True, "state": "on"}
+        assert wait_state(client, "RUNNING")
+        # Mock printer is printing: switching it off must be refused.
+        assert client.post("/power/off", headers=AUTH).status_code == 409
+        client.post("/control/stop", headers=AUTH)
+        assert client.post("/power/off", headers=AUTH).status_code == 200
+        assert client.post("/power/maybe", headers=AUTH).status_code == 400
+
+
+def test_power_unconfigured(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    with TestClient(module.app) as client:
+        assert client.get("/status", headers=AUTH).json()["controls"]["power"] is False
+        assert client.post("/power/on", headers=AUTH).status_code == 404

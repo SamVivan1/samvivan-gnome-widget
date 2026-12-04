@@ -14,6 +14,10 @@ Environment:
     PORT                listen port (default 8080)
     BAMBU_POLL          snapshot refresh seconds (default 1.0)
     BAMBU_MOCK          set to 1 to serve simulated data (no printer needed)
+    BAMBU_CONTROL       set to 1 to allow pause/resume/stop/light/print/power
+                        (off by default: a leaked token can then only read)
+    HA_URL, HA_TOKEN, HA_PRINTER_SWITCH
+                        optional Home Assistant plug for printer power
 """
 
 from __future__ import annotations
@@ -25,11 +29,13 @@ import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from bambu_client import BambuClient
 from camera import BambuCameraSource, CameraManager, MockCameraSource
+from control import ACTIONS, MAX_PRINT_BYTES, ControlError, check_power_off, sanitize_print_name
+from power import HomeAssistantPower
 from timelapse import TimelapseRecorder
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -75,6 +81,7 @@ def _resolve_token() -> tuple[str, str]:
 
 
 MOCK = _env_flag("BAMBU_MOCK")
+CONTROL = _env_flag("BAMBU_CONTROL")
 API_TOKEN, API_TOKEN_SOURCE = _resolve_token()
 
 camera = CameraManager(
@@ -83,6 +90,8 @@ camera = CameraManager(
 recorder = TimelapseRecorder(
     Path(_env("TIMELAPSE_DIR") or os.path.join(os.getcwd(), "data", "timelapse")), camera
 )
+
+power = HomeAssistantPower(_env("HA_URL"), _env("HA_TOKEN"), _env("HA_PRINTER_SWITCH"))
 
 client = BambuClient(
     printer_ip=_env("BAMBU_IP"),
@@ -113,6 +122,15 @@ def require_token(authorization: str = Header(default="")) -> None:
         )
 
 
+def require_control() -> None:
+    if not CONTROL:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="control is disabled (BAMBU_CONTROL=1)")
+
+
+def _control_error(error: ControlError) -> JSONResponse:
+    return JSONResponse({"ok": False, "detail": error.message}, status_code=error.status)
+
+
 def _print_token_banner() -> None:
     if not API_TOKEN_SOURCE.startswith("newly"):
         # Token was provided via env or loaded from file — do not log it.
@@ -131,7 +149,7 @@ def _print_token_banner() -> None:
 
 def _startup() -> None:
     _validate_config()
-    _LOGGER.info("starting bambu bridge (mock=%s)", MOCK)
+    _LOGGER.info("starting bambu bridge (mock=%s, control=%s, power=%s)", MOCK, CONTROL, power.configured)
     _print_token_banner()
     client.start()
 
@@ -158,7 +176,7 @@ def root() -> dict:
         "service": "bambu-bridge",
         "ok": True,
         "mock": MOCK,
-        "endpoints": ["/health", "/status", "/camera/frame", "/timelapse"],
+        "endpoints": ["/health", "/status", "/camera/frame", "/timelapse", "/control/{action}", "/print", "/power"],
     }
 
 
@@ -177,6 +195,7 @@ def status_endpoint(_: None = Depends(require_token)) -> dict:
     payload = client.status()
     payload["ok"] = True
     payload["camera"] = {"active": camera.active, "last_frame_at": camera.last_frame_at}
+    payload["controls"] = {"enabled": CONTROL, "actions": list(ACTIONS), "print": CONTROL, "power": CONTROL and power.configured}
     return payload
 
 
@@ -206,6 +225,65 @@ def timelapse_video(key: str, _: None = Depends(require_token)) -> FileResponse:
     if path is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
     return FileResponse(path, media_type="video/mp4", filename=f"{key}.mp4")
+
+
+@app.post("/control/{action}")
+def control_endpoint(action: str, _: None = Depends(require_token), __: None = Depends(require_control)):
+    try:
+        client.control(action)
+    except ControlError as error:
+        return _control_error(error)
+    return {"ok": True, "action": action}
+
+
+@app.post("/print")
+async def print_endpoint(
+    request: Request,
+    filename: str = Query(...),
+    plate: int = Query(1),
+    use_ams: bool = Query(False),
+    ams_slot: int | None = Query(None),
+    _: None = Depends(require_token),
+    __: None = Depends(require_control),
+):
+    """Body: the raw sliced ``.gcode.3mf`` (application/octet-stream)."""
+    try:
+        name = sanitize_print_name(filename)
+        declared = int(request.headers.get("content-length") or 0)
+        if declared > MAX_PRINT_BYTES:
+            raise ControlError(413, "file is too large")
+        chunks: list[bytes] = []
+        size = 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > MAX_PRINT_BYTES:
+                raise ControlError(413, "file is too large")
+            chunks.append(chunk)
+        data = b"".join(chunks)
+        if not data.startswith(b"PK"):
+            raise ControlError(400, "not a .3mf (zip) file")
+        client.start_print_file(data, name, plate=plate, use_ams=use_ams, ams_slot=ams_slot)
+    except ControlError as error:
+        return _control_error(error)
+    return {"ok": True, "file": name, "plate": plate}
+
+
+@app.get("/power")
+def power_state(_: None = Depends(require_token)) -> dict:
+    return {"ok": True, "configured": power.configured, "control": CONTROL, "state": power.state()}
+
+
+@app.post("/power/{target}")
+def power_set(target: str, _: None = Depends(require_token), __: None = Depends(require_control)):
+    try:
+        if target not in {"on", "off"}:
+            raise ControlError(400, "target must be on or off")
+        if target == "off":
+            check_power_off(str(client.status().get("job", {}).get("state") or ""), client.connected)
+        power.set(target == "on")
+    except ControlError as error:
+        return _control_error(error)
+    return {"ok": True, "state": target}
 
 
 if __name__ == "__main__":  # pragma: no cover
