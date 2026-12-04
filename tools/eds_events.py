@@ -101,6 +101,41 @@ def component_time(component_date_time):
         return None
 
 
+def component_tzid(component):
+    try:
+        return component.get_dtstart().get_tzid() or None
+    except Exception:
+        return None
+
+
+def moment_epoch(moment, tzid):
+    """Unix epoch for an ICalGLib.Time.
+
+    libecal hands back floating wall times (tzid None) even when DTSTART
+    carries a TZID, and as_timet() then misreads them as UTC. When the
+    component declares a zone, interpret floating times in it instead.
+    """
+    try:
+        floating = not moment.get_tzid()
+    except Exception:
+        floating = False
+
+    if floating and tzid:
+        try:
+            from zoneinfo import ZoneInfo
+            from datetime import datetime
+
+            wall = datetime(
+                moment.get_year(), moment.get_month(), moment.get_day(),
+                moment.get_hour(), moment.get_minute(), moment.get_second(),
+                tzinfo=ZoneInfo(tzid))
+            return int(wall.timestamp())
+        except Exception:
+            pass
+
+    return moment.as_timet()
+
+
 def occurrences(component, start_epoch, end_epoch):
     """Yield (start, end, all_day) tuples within [start_epoch, end_epoch]."""
     dtstart = component_time(component.get_dtstart())
@@ -108,9 +143,10 @@ def occurrences(component, start_epoch, end_epoch):
     if dtstart is None:
         return []
 
-    start_ts = dtstart.as_timet()
+    tzid = component_tzid(component)
+    start_ts = moment_epoch(dtstart, tzid)
     dtend = component_time(component.get_dtend())
-    end_ts = dtend.as_timet() if dtend is not None else start_ts
+    end_ts = moment_epoch(dtend, tzid) if dtend is not None else start_ts
     all_day = dtstart.is_date()
 
     if end_ts <= start_ts:
@@ -120,16 +156,11 @@ def occurrences(component, start_epoch, end_epoch):
     rules = list(component.get_rrules() or [])
     results = []
 
-    if not rules:
-        if start_ts < end_epoch and end_ts > start_epoch:
-            results.append((start_ts, end_ts, all_day))
-        return results
-
-    for rule in rules:
+    def expand_rule(rule):
         try:
             iterator = ICalGLib.RecurIterator.new(rule, dtstart)
         except Exception:
-            continue
+            return
 
         seen = 0
 
@@ -139,16 +170,71 @@ def occurrences(component, start_epoch, end_epoch):
             if occurrence is None:
                 break
 
-            ts = occurrence.as_timet()
+            ts = moment_epoch(occurrence, tzid)
             seen += 1
 
             if ts >= end_epoch:
                 break
 
             if ts + duration > start_epoch:
+                yield ts
+
+    def entry_moment(entry):
+        moment = component_time(entry)
+
+        if moment is not None:
+            return moment
+
+        # RDATEs arrive as periods; EXDATEs as datetimes.
+        get_start = getattr(entry, 'get_start', None)
+
+        if callable(get_start):
+            try:
+                return get_start()
+            except Exception:
+                return None
+
+        return None
+
+    # Deleted and moved-away instances never render, even when the RRULE
+    # still generates them.
+    excluded = set()
+
+    for entry in component.get_exdates() or []:
+        moment = entry_moment(entry)
+
+        if moment is not None:
+            excluded.add(moment_epoch(moment, tzid))
+
+    for rule in component.get_exrules() or []:
+        excluded.update(expand_rule(rule))
+
+    # RDATEs add standalone occurrences on top of the base instance.
+    extra = []
+
+    for entry in component.get_rdates() or []:
+        moment = entry_moment(entry)
+
+        if moment is None:
+            continue
+
+        ts = moment_epoch(moment, tzid)
+
+        if ts < end_epoch and ts + duration > start_epoch and ts not in excluded:
+            extra.append((ts, ts + duration, all_day))
+
+    if not rules:
+        if start_ts < end_epoch and end_ts > start_epoch and start_ts not in excluded:
+            results.append((start_ts, end_ts, all_day))
+
+        return results + extra
+
+    for rule in rules:
+        for ts in expand_rule(rule):
+            if ts not in excluded:
                 results.append((ts, ts + duration, all_day))
 
-    return results
+    return results + extra
 
 
 def source_color(source):
@@ -245,7 +331,16 @@ def build_payload(start_epoch, end_epoch, only_sources, list_sources=False):
 
 
 def main():
-    start_epoch, end_epoch, only_sources, list_sources = parse_args(sys.argv[1:])
+    try:
+        start_epoch, end_epoch, only_sources, list_sources = parse_args(sys.argv[1:])
+    except (ValueError, SystemExit) as error:
+        print(json.dumps({
+            'ok': False,
+            'error': f'invalid arguments: {error}',
+            'events': [],
+            'sources': [],
+        }))
+        return
 
     error = load_eds()
 

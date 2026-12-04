@@ -55,3 +55,32 @@ def test_status_has_camera_block(client):
     camera = client.get("/status", headers=AUTH).json()["camera"]
     assert camera["active"] is True
     assert "last_frame_at" in camera
+
+
+def test_health_rejects_missing_token(client):
+    response = client.get("/health")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "unauthorized"
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_health_rejects_a_wrong_token(client):
+    assert client.get("/health", headers={"Authorization": "Bearer wrong"}).status_code == 401
+
+
+def test_health_accepts_the_configured_token(client):
+    response = client.get("/health", headers=AUTH)
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["mock"] is True
+
+
+def test_status_returns_the_widget_contract(client):
+    response = client.get("/status", headers=AUTH)
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is True
+    assert payload["connected"] is True
+    assert payload["job"]["state"] in {"IDLE", "RUNNING", "PAUSE", "FINISH", "FAILED"}
+    assert isinstance(payload["filament"]["ams"], list)
+    assert isinstance(payload["temperatures"], dict)

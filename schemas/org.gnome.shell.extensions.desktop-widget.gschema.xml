@@ -26,11 +26,6 @@
       <summary>Snap to grid</summary>
       <description>Whether widget positions snap to the grid while dragging.</description>
     </key>
-    <key name="lock-widgets" type="b">
-      <default>false</default>
-      <summary>Lock widgets</summary>
-      <description>Disable dragging and resizing of widgets.</description>
-    </key>
     <key name="hide-all" type="b">
       <default>false</default>
       <summary>Hide all widgets</summary>
@@ -106,5 +101,85 @@
       <summary>Bambu refresh interval</summary>
       <description>How often the Bambu widget polls the bridge, in seconds (3-300).</description>
     </key>
+    <key name="bambu-notify" type="b">
+      <default>true</default>
+      <summary>Print notifications</summary>
+      <description>Send a notification when the printer connects or disconnects, and when a print starts, resumes, pauses, finishes or fails.</description>
+    </key>
+    <key name="bambu-offline-fun" type="b">
+      <default>true</default>
+      <summary>Animated face when printer offline</summary>
+      <description>Show a cute animated mochi face (that reacts to the laptop's temperature, battery and CPU load) instead of a plain "Printer offline" hint when the bridge is reachable but the printer is not.</description>
+    </key>
+    <key name="bambu-offline-always" type="b">
+      <default>false</default>
+      <summary>Always show the offline face</summary>
+      <description>Show the face even when the printer is online or the bridge is unreachable. Useful for testing or as a decoration.</description>
+    </key>
+    <key name="bambu-face-online" type="b">
+      <default>false</default>
+      <summary>Show the face while printing</summary>
+      <description>Show the animated mochi face (instead of the job details) while the printer is online, so it can react to the print state: printing, paused, failed or finished.</description>
+    </key>
+    <key name="bambu-offline-color" type="s">
+      <default>''</default>
+      <summary>Offline face colour</summary>
+      <description>Hex colour (for example #3584e4) for the offline face, or empty to follow the system accent colour.</description>
+    </key>
+    <key name="bambu-offline-caption" type="s">
+      <default>'Printer is napping…'</default>
+      <summary>Offline face caption</summary>
+      <description>Caption shown under the offline face. Leave empty to hide it.</description>
+    </key>
+    <key name="bambu-hot-temp" type="i">
+      <range min="30" max="110"/>
+      <default>60</default>
+      <summary>Face hot temperature threshold</summary>
+      <description>Temperature in degrees Celsius at or above which the offline face looks hot.</description>
+    </key>
+    <key name="bambu-low-battery" type="i">
+      <range min="0" max="100"/>
+      <default>20</default>
+      <summary>Face low battery threshold</summary>
+      <description>Battery percentage at or below which the offline face looks sleepy (while not charging).</description>
+    </key>
+    <key name="bambu-high-load" type="i">
+      <range min="0" max="100"/>
+      <default>85</default>
+      <summary>Face high CPU load threshold</summary>
+      <description>CPU load percentage at or above which the offline face looks busy.</description>
+    </key>
+    <key name="bambu-high-ram" type="i">
+      <range min="0" max="100"/>
+      <default>90</default>
+      <summary>Face high RAM usage threshold</summary>
+      <description>Memory usage percentage at or above which the offline face looks overloaded (puffing, with a spinning loader and puffs of steam).</description>
+    </key>
+    <key name="media-show-lyrics" type="b">
+      <default>true</default>
+      <summary>Show lyrics</summary>
+      <description>Fetch time-synced lyrics from LRCLIB and highlight the current line in the Now Playing widget.</description>
+    </key>
+    <key name="media-lyrics-offset-ms" type="i">
+      <range min="-5000" max="5000"/>
+      <default>0</default>
+      <summary>Lyrics offset</summary>
+      <description>Shift the lyric timing by this many milliseconds (negative = earlier, positive = later) to line it up with the audio.</description>
+    </key>
+    <key name="dev-mode" type="b">
+      <default>false</default>
+      <summary>Developer mode</summary>
+      <description>Reveal extra testing controls, such as forcing the Bambu face mood, to verify widget behaviour without real-world conditions.</description>
+    </key>
+    <key name="bambu-dev-mood" type="s">
+      <default>'auto'</default>
+      <summary>Forced Bambu face mood</summary>
+      <description>Developer override for the offline face mood: auto, chill, hot, sleepy, charging, busy, overload, printing, paused, error or done. Only applied while developer mode is enabled.</description>
+    </key>
+    <key name="bambu-dev-cycle" type="b">
+      <default>false</default>
+      <summary>Cycle Bambu face moods</summary>
+      <description>While developer mode is enabled, rotate through every face mood automatically to preview all animations at once.</description>
+    </key>
   </schema>
-</schemalist>
+  </schemalist>

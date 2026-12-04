@@ -1,3 +1,4 @@
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -7,7 +8,7 @@ import St from 'gi://St';
 import { warn } from '../../logger.js';
 
 export const type = 'weather';
-export const label = 'Weather';
+export function label() { return _('Weather'); };
 export const stylesheet = 'widgets/weather/stylesheet.css';
 export const appIds = ['org.gnome.Weather.desktop'];
 export const settingsSchema = 'org.gnome.Weather';
@@ -19,25 +20,13 @@ export function style(theme) {
 };
 
 export function locationNameFromSettings(settings) {
-	const strings = locationStringsFromSettings(settings);
+	try {
+		const location = locationFromSettings(settings);
 
-	return strings[0] || null;
-};
-
-function locationStringsFromSettings(settings) {
-	if (!settings) {
-		return [];
+		return location?.get_city_name?.() || location?.get_name?.() || null;
+	} catch {
+		return null;
 	};
-
-	const locations = settings.get_value('locations');
-
-	if (locations.n_children() === 0) {
-		return [];
-	};
-
-	const serialized = locations.get_child_value(0).print(true);
-
-	return [...serialized.matchAll(/'([^']*)'/g)].map(match => match[1]);
 };
 
 export function locationFromSettings(settings) {
@@ -79,7 +68,7 @@ export function weatherFromInfo(info, location, displayName = null) {
 		summary: cleanSummary(currentInfo.get_weather_summary(), locationName),
 		location: displayName || location.get_city_name() || locationName,
 		icon: currentInfo.get_icon_name() || 'weather-clear',
-		feelsLike: apparent && apparent !== '--' ? `It feels like ${apparent}` : null,
+		feelsLike: apparent && apparent !== '--' ? _('It feels like %s').format(apparent) : null,
 	};
 };
 
@@ -132,7 +121,7 @@ function formatTemperature(temperature) {
 
 function cleanSummary(summary, locationName) {
 	if (!summary) {
-		return 'Weather unavailable';
+		return _('Weather unavailable');
 	};
 
 	if (locationName && summary.startsWith(`${locationName}: `)) {
@@ -189,10 +178,10 @@ function fullColorWeatherIcon(iconName) {
 };
 
 export function render({body, widget, createLabel, theme, weather, weatherLocation}) {
-	const detail = widget.data.detail || 'Weather unavailable';
+	const detail = widget.data.detail || _('Weather unavailable');
 	const renderedWeather = weather ?? {
 		temp: formatTemperature(String(detail).split(/\s+/)[0] || '--'),
-		summary: String(detail).replace(/^\S+\s*/, '') || 'Open Weather to set a location',
+		summary: String(detail).replace(/^\S+\s*/, '') || _('Open Weather to set a location'),
 		location: weatherLocation || widget.data.location || 'GNOME Weather',
 		icon: fallbackIcon(detail),
 		feelsLike: null,
@@ -233,6 +222,7 @@ export function render({body, widget, createLabel, theme, weather, weatherLocati
 	};
 
 	const icon = new St.Icon(iconParams);
+	icon.accessible_name = _('Current weather conditions');
 	const details = new St.BoxLayout({
 		orientation: Clutter.Orientation.VERTICAL,
 		style_class: 'widget-weather-details',
@@ -240,13 +230,16 @@ export function render({body, widget, createLabel, theme, weather, weatherLocati
 	});
 
 	locationLabel.x_expand = false;
+	locationLabel.clutter_text.set_line_wrap(false);
 	locationRow.add_child(locationLabel);
 	locationRow.add_child(locationIcon);
 	body.add_child(locationRow);
 	body.add_child(createLabel(renderedWeather.temp, 'widget-weather-temp', `color: ${theme.text};`));
 	body.add_child(new St.Widget({y_expand: true}));
 
-	details.add_child(createLabel(renderedWeather.summary, 'widget-weather-summary', `color: ${theme.text};`));
+	const summaryLabel = createLabel(renderedWeather.summary, 'widget-weather-summary', `color: ${theme.text};`);
+	summaryLabel.clutter_text.set_line_wrap(false);
+	details.add_child(summaryLabel);
 	if (renderedWeather.feelsLike) {
 		details.add_child(createLabel(renderedWeather.feelsLike, 'widget-weather-feels-like', `color: ${theme.muted};`));
 	};

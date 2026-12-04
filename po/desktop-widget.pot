@@ -1,0 +1,1055 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR desktop-widget@samvivan
+# This file is distributed under the same license as the desktop-widget package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: desktop-widget 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/SamVivan1/samvivan-gnome-widget/issues\n"
+"POT-Creation-Date: 2026-10-16 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA-HO-MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: extension.js:162
+msgid "Printer connected"
+msgstr ""
+
+#: extension.js:164
+msgid "Printer disconnected"
+msgstr ""
+
+#: extension.js:169
+msgid "Print resumed"
+msgstr ""
+
+#: extension.js:169
+msgid "Print started"
+msgstr ""
+
+#: extension.js:172
+msgid "Print paused"
+msgstr ""
+
+#: extension.js:174
+msgid "Print finished"
+msgstr ""
+
+#: extension.js:176
+msgid "Print failed"
+msgstr ""
+
+#: extension.js:184
+msgid "Unknown file"
+msgstr ""
+
+#: extension.js:188
+msgid "The printer is online."
+msgstr ""
+
+#: extension.js:190
+msgid "The printer went offline — check the bridge and LAN mode."
+msgstr ""
+
+#: extension.js:1009
+msgid "Desktop Widgets"
+msgstr ""
+
+#: extension.js:1015
+msgid "Edit Widgets"
+msgstr ""
+
+#: extension.js:1025
+msgid "Hide All Widgets"
+msgstr ""
+
+#: extension.js:1038 prefs.js:997
+msgid "Add %s"
+msgstr ""
+
+#: extension.js:1045
+msgid "Reset Default Widgets"
+msgstr ""
+
+#: extension.js:1054 prefs.js:206
+msgid "Donate"
+msgstr ""
+
+#: extension.js:1355 prefs.js:1071
+msgid "Remove widget"
+msgstr ""
+
+#: prefs.js:21 widgets/clock/widget.js:8
+msgid "Clock"
+msgstr ""
+
+#: prefs.js:22 prefs.js:395 widgets/calendar/widget.js:6
+msgid "Calendar"
+msgstr ""
+
+#: prefs.js:23 widgets/agenda/widget.js:18
+msgid "Agenda"
+msgstr ""
+
+#: prefs.js:24 widgets/weather/widget.js:11
+msgid "Weather"
+msgstr ""
+
+#: prefs.js:25 prefs.js:228 widgets/photos/widget.js:12 widgets/photos/widget.js:184
+msgid "Photos"
+msgstr ""
+
+#: prefs.js:26 widgets/battery/widget.js:30 widgets/battery/widget.js:63
+msgid "Battery"
+msgstr ""
+
+#: prefs.js:27 prefs.js:506 widgets/bambu/widget.js:17 widgets/bambu/widget.js:1233
+msgid "Bambu Lab"
+msgstr ""
+
+#: prefs.js:28 prefs.js:573 widgets/media/widget.js:15 widgets/media/widget.js:420
+msgid "Music"
+msgstr ""
+
+#: prefs.js:74
+msgid "Primary monitor"
+msgstr ""
+
+#: prefs.js:83
+msgid "Monitor %s"
+msgstr ""
+
+#: prefs.js:87
+msgid "%s (%s×%s)"
+msgstr ""
+
+#: prefs.js:113
+msgid "General"
+msgstr ""
+
+#: prefs.js:118
+msgid "Placement"
+msgstr ""
+
+#: prefs.js:119
+msgid "Where the widgets live and how they are positioned."
+msgstr ""
+
+#: prefs.js:125
+msgid "Monitor"
+msgstr ""
+
+#: prefs.js:137
+msgid "Grid size"
+msgstr ""
+
+#: prefs.js:138
+msgid "Snap grid in pixels used while dragging widgets"
+msgstr ""
+
+#: prefs.js:145
+msgid "Widget gap"
+msgstr ""
+
+#: prefs.js:146
+msgid "Spacing in pixels between widgets and the screen edges"
+msgstr ""
+
+#: prefs.js:153
+msgid "Snap to grid"
+msgstr ""
+
+#: prefs.js:154
+msgid "Snap widget positions to the grid while dragging"
+msgstr ""
+
+#: prefs.js:161
+msgid "Behavior"
+msgstr ""
+
+#: prefs.js:164
+msgid "Edit mode"
+msgstr ""
+
+#: prefs.js:165
+msgid "Show drag handles and remove buttons on the widgets"
+msgstr ""
+
+#: prefs.js:171
+msgid "Hide all widgets"
+msgstr ""
+
+#: prefs.js:172
+msgid "Temporarily hide every widget without deleting the layout"
+msgstr ""
+
+#: prefs.js:178
+msgid "Widget opacity (%)"
+msgstr ""
+
+#: prefs.js:187
+msgid "Top panel"
+msgstr ""
+
+#: prefs.js:188
+msgid "Control the Desktop Widget button in the top panel."
+msgstr ""
+
+#: prefs.js:192
+msgid "Show panel icon"
+msgstr ""
+
+#: prefs.js:193
+msgid "Show the Desktop Widget button in the top panel"
+msgstr ""
+
+#: prefs.js:201
+msgid "Support"
+msgstr ""
+
+#: prefs.js:202
+msgid "If Desktop Widget is useful, consider supporting its development."
+msgstr ""
+
+#: prefs.js:207
+msgid "Support development with a small donation via Ko-fi"
+msgstr ""
+
+#: prefs.js:237
+msgid "Display"
+msgstr ""
+
+#: prefs.js:238
+msgid "Where the Photos widget gets its images and how often it changes."
+msgstr ""
+
+#: prefs.js:242
+msgid "Photo source"
+msgstr ""
+
+#: prefs.js:243
+msgid "Immich is used first; local photos are a fallback when unavailable"
+msgstr ""
+
+#: prefs.js:244
+msgid "Immich + local (fallback)"
+msgstr ""
+
+#: prefs.js:244
+msgid "Immich only"
+msgstr ""
+
+#: prefs.js:244
+msgid "Local only"
+msgstr ""
+
+#: prefs.js:253
+msgid "Change interval (minutes)"
+msgstr ""
+
+#: prefs.js:265
+msgid "Immich"
+msgstr ""
+
+#: prefs.js:266
+msgid "Pull random photos from your Immich server. Create an API key under Account Settings → API Keys."
+msgstr ""
+
+#: prefs.js:269
+msgid "Server URL"
+msgstr ""
+
+#: prefs.js:277
+msgid "Unencrypted http:// — anyone on the network path can read your API key. Prefer https://"
+msgstr ""
+
+#: prefs.js:284
+msgid "API key"
+msgstr ""
+
+#: prefs.js:292
+msgid "Show"
+msgstr ""
+
+#: prefs.js:293
+msgid "All photos"
+msgstr ""
+
+#: prefs.js:293
+msgid "Favorites only"
+msgstr ""
+
+#: prefs.js:293
+msgid "Specific album"
+msgstr ""
+
+#: prefs.js:298
+msgid "Album"
+msgstr ""
+
+#: prefs.js:299 prefs.js:346
+msgid "Loading albums…"
+msgstr ""
+
+#: prefs.js:304
+msgid "Image quality"
+msgstr ""
+
+#: prefs.js:305
+msgid "Preview (recommended)"
+msgstr ""
+
+#: prefs.js:305
+msgid "Thumbnail (lightest)"
+msgstr ""
+
+#: prefs.js:305
+msgid "Full size"
+msgstr ""
+
+#: prefs.js:319
+msgid "No albums found"
+msgstr ""
+
+#: prefs.js:355
+msgid "Album list unavailable"
+msgstr ""
+
+#: prefs.js:400
+msgid "Calendars"
+msgstr ""
+
+#: prefs.js:401
+msgid "Which calendars the Calendar and Agenda widgets read from Evolution. Deselecting every calendar shows all of them."
+msgstr ""
+
+#: prefs.js:404
+msgid "Loading calendars…"
+msgstr ""
+
+#: prefs.js:418 prefs.js:462
+msgid "Calendar support unavailable"
+msgstr ""
+
+#: prefs.js:419 prefs.js:463
+msgid "Install python3-gi and Evolution Data Server introspection"
+msgstr ""
+
+#: prefs.js:430 prefs.js:441 prefs.js:451
+msgid "Could not read calendars"
+msgstr ""
+
+#: prefs.js:470
+msgid "No calendars found"
+msgstr ""
+
+#: prefs.js:471
+msgid "Add a calendar in GNOME Calendar or Evolution"
+msgstr ""
+
+#: prefs.js:493
+msgid "Public holidays"
+msgstr ""
+
+#: prefs.js:511
+msgid "Bridge connection"
+msgstr ""
+
+#: prefs.js:512
+msgid "Point the widget at the self-hosted Bambu bridge (see homelab/bambu-bridge). Run it next to the printer and expose it through a Cloudflare Tunnel."
+msgstr ""
+
+#: prefs.js:515
+msgid "Bridge URL"
+msgstr ""
+
+#: prefs.js:523
+msgid "Unencrypted http:// — anyone on the network path can read your bridge token. Prefer https://"
+msgstr ""
+
+#: prefs.js:530
+msgid "Bearer token"
+msgstr ""
+
+#: prefs.js:538
+msgid "Refresh interval (seconds)"
+msgstr ""
+
+#: prefs.js:539
+msgid "How often the widget polls the bridge (3-300)"
+msgstr ""
+
+#: prefs.js:546
+msgid "Print notifications"
+msgstr ""
+
+#: prefs.js:547
+msgid "Tell me when the printer connects or disconnects, and when a print starts, pauses, finishes or fails"
+msgstr ""
+
+#: prefs.js:553
+msgid "Connection status"
+msgstr ""
+
+#: prefs.js:554
+msgid "Not tested yet"
+msgstr ""
+
+#: prefs.js:557
+msgid "Test connection"
+msgstr ""
+
+#: prefs.js:578
+msgid "Lyrics"
+msgstr ""
+
+#: prefs.js:579
+msgid "The Music widget reads what other apps play over MPRIS. Time-synced lyrics are fetched from lrclib.net — each lookup sends the track title, artist, album, and duration — and cached under ~/.cache/desktop-widget/lyrics."
+msgstr ""
+
+#: prefs.js:583
+msgid "Show lyrics"
+msgstr ""
+
+#: prefs.js:584
+msgid "Highlight the current line of the song while it plays"
+msgstr ""
+
+#: prefs.js:590
+msgid "Lyrics offset (ms)"
+msgstr ""
+
+#: prefs.js:591
+msgid "Shift the timing to line the lyrics up with the audio"
+msgstr ""
+
+#: prefs.js:614
+msgid "Offline face"
+msgstr ""
+
+#: prefs.js:615
+msgid "What to show when the bridge is reachable but the printer is offline."
+msgstr ""
+
+#: prefs.js:619
+msgid "Animated face"
+msgstr ""
+
+#: prefs.js:620
+msgid "Show a cute mochi face that reacts to temperature, battery and CPU load instead of a plain “Printer offline” message"
+msgstr ""
+
+#: prefs.js:626
+msgid "Always show the face"
+msgstr ""
+
+#: prefs.js:627
+msgid "Show it even when the printer is online or the bridge is unreachable (good for testing)"
+msgstr ""
+
+#: prefs.js:633
+msgid "Show the face while printing"
+msgstr ""
+
+#: prefs.js:634
+msgid "Replace the job details with the face so it can react to print events (printing, paused, failed, finished)"
+msgstr ""
+
+#: prefs.js:640
+msgid "Use system accent colour"
+msgstr ""
+
+#: prefs.js:641
+msgid "Turn off to pick a custom colour for the face"
+msgstr ""
+
+#: prefs.js:645
+msgid "Face colour"
+msgstr ""
+
+#: prefs.js:651
+msgid "Caption (leave empty to hide)"
+msgstr ""
+
+#: prefs.js:675
+msgid "Hot above"
+msgstr ""
+
+#: prefs.js:675
+msgid "Temperature (°C) at or above which the face looks hot"
+msgstr ""
+
+#: prefs.js:676
+msgid "Sleepy below"
+msgstr ""
+
+#: prefs.js:676
+msgid "Battery (%) at or below which the face looks sleepy while unplugged"
+msgstr ""
+
+#: prefs.js:677
+msgid "Busy above"
+msgstr ""
+
+#: prefs.js:677
+msgid "CPU load (%) at or above which the face looks busy"
+msgstr ""
+
+#: prefs.js:678
+msgid "Overloaded above"
+msgstr ""
+
+#: prefs.js:678
+msgid "RAM usage (%) at or above which the face looks overloaded"
+msgstr ""
+
+#: prefs.js:760 prefs.js:761
+msgid "Set the bridge URL and token first"
+msgstr ""
+
+#: prefs.js:765
+msgid "Testing %s…"
+msgstr ""
+
+#: prefs.js:780
+msgid "Connection timed out after 15s"
+msgstr ""
+
+#: prefs.js:781
+msgid "Connection timed out"
+msgstr ""
+
+#: prefs.js:801
+msgid "HTTP 502 — the tunnel is up but the bridge is not running"
+msgstr ""
+
+#: prefs.js:803
+msgid "HTTP 401 — token does not match API_TOKEN"
+msgstr ""
+
+#: prefs.js:804
+msgid "Bridge replied with HTTP %s"
+msgstr ""
+
+#: prefs.js:810
+msgid "Bridge reachable, printer connected"
+msgstr ""
+
+#: prefs.js:811
+msgid "Bridge reachable, printer not connected (mock: %s)"
+msgstr ""
+
+#: prefs.js:815 prefs.js:834
+msgid "Connection failed: %s"
+msgstr ""
+
+#: prefs.js:816 prefs.js:835
+msgid "Connection failed — see Bambu Lab page"
+msgstr ""
+
+#: prefs.js:828 prefs.js:829
+msgid "Invalid bridge URL"
+msgstr ""
+
+#: prefs.js:842
+msgid "Hidden"
+msgstr ""
+
+#: prefs.js:845
+msgid "Position: %s, %s · %s×%s"
+msgstr ""
+
+#: prefs.js:851
+msgid "Developer"
+msgstr ""
+
+#: prefs.js:856
+msgid "Developer mode"
+msgstr ""
+
+#: prefs.js:857
+msgid "Reveal extra controls for testing widgets without real-world conditions."
+msgstr ""
+
+#: prefs.js:861
+msgid "Enable developer mode"
+msgstr ""
+
+#: prefs.js:862
+msgid "Show testing controls such as forcing the Bambu face mood"
+msgstr ""
+
+#: prefs.js:869
+msgid "Bambu face"
+msgstr ""
+
+#: prefs.js:870
+msgid "Preview every mood without stressing the CPU or draining the battery. Turn on “Always show the face” on the Bambu Lab page to see it while the printer is online."
+msgstr ""
+
+#: prefs.js:874
+msgid "Cycle all moods"
+msgstr ""
+
+#: prefs.js:875
+msgid "Rotate through chill, hot, sleepy, charging, busy and overload automatically"
+msgstr ""
+
+#: prefs.js:882
+msgid "Force mood"
+msgstr ""
+
+#: prefs.js:883
+msgid "Auto (real sensors)"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:166 widgets/bambu/widget.js:444
+msgid "Chill"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:167
+msgid "Hot"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:168
+msgid "Sleepy"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:169
+msgid "Charging"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:170
+msgid "Busy"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:171
+msgid "Overloaded"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:25 widgets/bambu/widget.js:172 widgets/bambu/widget.js:1280
+msgid "Printing"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:26 widgets/bambu/widget.js:173
+msgid "Paused"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:174
+msgid "Error"
+msgstr ""
+
+#: prefs.js:883 widgets/bambu/widget.js:27 widgets/bambu/widget.js:175
+msgid "Finished"
+msgstr ""
+
+#: prefs.js:918
+msgid "Widgets"
+msgstr ""
+
+#: prefs.js:923
+msgid "Individual widgets"
+msgstr ""
+
+#: prefs.js:924
+msgid "Add, remove, show or hide each widget and fine-tune its position and size."
+msgstr ""
+
+#: prefs.js:929
+msgid "Add widget"
+msgstr ""
+
+#: prefs.js:930
+msgid "Adds a new widget to the layout below."
+msgstr ""
+
+#: prefs.js:951
+msgid "No widgets configured"
+msgstr ""
+
+#: prefs.js:952
+msgid "Add one from the \"Add widget\" section below."
+msgstr ""
+
+#: prefs.js:968
+msgid "Reset to default layout"
+msgstr ""
+
+#: prefs.js:973
+msgid "Reset to default layout?"
+msgstr ""
+
+#: prefs.js:974
+msgid "Every widget position, size, and visibility setting will be replaced with the defaults."
+msgstr ""
+
+#: prefs.js:976 prefs.js:1079
+msgid "Cancel"
+msgstr ""
+
+#: prefs.js:977
+msgid "Reset"
+msgstr ""
+
+#: prefs.js:1039
+msgid "Visible"
+msgstr ""
+
+#: prefs.js:1066
+msgid "X position"
+msgstr ""
+
+#: prefs.js:1067
+msgid "Y position"
+msgstr ""
+
+#: prefs.js:1068
+msgid "Width"
+msgstr ""
+
+#: prefs.js:1069
+msgid "Height"
+msgstr ""
+
+#: prefs.js:1076
+msgid "Remove this widget?"
+msgstr ""
+
+#: prefs.js:1077
+msgid "The widget and its position and size settings will be deleted."
+msgstr ""
+
+#: prefs.js:1080
+msgid "Remove"
+msgstr ""
+
+#: lib/bambuData.js:179
+msgid "Set the endpoint URL and token in preferences"
+msgstr ""
+
+#: lib/bambuData.js:203
+msgid "invalid endpoint URL: %s"
+msgstr ""
+
+#: lib/bambuData.js:207
+msgid "request failed: %s"
+msgstr ""
+
+#: lib/bambuData.js:213
+msgid "server responded with status %s"
+msgstr ""
+
+#: lib/bambuData.js:222
+msgid "could not parse response: %s"
+msgstr ""
+
+#: lib/bambuData.js:227
+msgid "bridge reported an error"
+msgstr ""
+
+#: lib/calendarData.js:140
+msgid "python3 was not found on PATH"
+msgstr ""
+
+#: lib/calendarData.js:145
+msgid "calendar helper script is missing"
+msgstr ""
+
+#: lib/calendarData.js:181
+msgid "could not start the calendar helper: %s"
+msgstr ""
+
+#: lib/calendarData.js:207
+msgid "calendar helper failed: %s"
+msgstr ""
+
+#: lib/calendarData.js:216
+msgid "could not parse calendar data: %s"
+msgstr ""
+
+#: lib/calendarData.js:222
+msgid "calendar data is unavailable"
+msgstr ""
+
+#: widgets/agenda/widget.js:55
+msgid "All day"
+msgstr ""
+
+#: widgets/agenda/widget.js:81
+msgid "Today"
+msgstr ""
+
+#: widgets/agenda/widget.js:85
+msgid "Tomorrow"
+msgstr ""
+
+#: widgets/agenda/widget.js:138
+msgid "No events today"
+msgstr ""
+
+#: widgets/agenda/widget.js:142 widgets/agenda/widget.js:252
+msgid "+%s more"
+msgstr ""
+
+#: widgets/agenda/widget.js:164
+msgid "Calendar module unavailable"
+msgstr ""
+
+#: widgets/agenda/widget.js:168
+msgid "Calendar data unavailable — install python3-gi and Evolution Data Server"
+msgstr ""
+
+#: widgets/agenda/widget.js:172
+msgid "Could not read calendar data"
+msgstr ""
+
+#: widgets/agenda/widget.js:175
+msgid "Loading calendar…"
+msgstr ""
+
+#: widgets/agenda/widget.js:209
+msgid "No upcoming events"
+msgstr ""
+
+#: widgets/agenda/widget.js:219
+msgid "Happening now: %s until %s"
+msgstr ""
+
+#: widgets/agenda/widget.js:220
+msgid "Next up: %s in %s"
+msgstr ""
+
+#: widgets/bambu/widget.js:24
+msgid "Idle"
+msgstr ""
+
+#: widgets/bambu/widget.js:28
+msgid "Failed"
+msgstr ""
+
+#: widgets/bambu/widget.js:29
+msgid "Preparing"
+msgstr ""
+
+#: widgets/bambu/widget.js:30
+msgid "Slicing"
+msgstr ""
+
+#: widgets/bambu/widget.js:95
+msgid "%s min left"
+msgstr ""
+
+#: widgets/bambu/widget.js:98
+msgid "%s h left"
+msgstr ""
+
+#: widgets/bambu/widget.js:101
+msgid "%s h %s min left"
+msgstr ""
+
+#: widgets/bambu/widget.js:378
+msgid "Printer status face"
+msgstr ""
+
+#: widgets/bambu/widget.js:440
+msgid "load %s%%"
+msgstr ""
+
+#: widgets/bambu/widget.js:441
+msgid "ram %s%%"
+msgstr ""
+
+#: widgets/bambu/widget.js:1194
+msgid "AMS · %s"
+msgstr ""
+
+#: widgets/bambu/widget.js:1194
+msgid "AMS"
+msgstr ""
+
+#: widgets/bambu/widget.js:1245
+msgid "No active print"
+msgstr ""
+
+#: widgets/bambu/widget.js:1257
+msgid "Layer %s / %s"
+msgstr ""
+
+#: widgets/bambu/widget.js:1261
+msgid "Nozzle %s · Bed %s"
+msgstr ""
+
+#: widgets/bambu/widget.js:1283
+msgid "%s · %s%%"
+msgstr ""
+
+#: widgets/bambu/widget.js:1320
+msgid "Bambu Lab is unavailable"
+msgstr ""
+
+#: widgets/bambu/widget.js:1324
+msgid "Configure the Bambu bridge endpoint and token in Settings"
+msgstr ""
+
+#: widgets/bambu/widget.js:1328
+msgid "Bambu bridge unreachable"
+msgstr ""
+
+#: widgets/bambu/widget.js:1332
+msgid "Connecting to the Bambu bridge…"
+msgstr ""
+
+#: widgets/bambu/widget.js:1336
+msgid "Waiting for the Bambu bridge…"
+msgstr ""
+
+#: widgets/bambu/widget.js:1339
+msgid "Printer offline"
+msgstr ""
+
+#: widgets/battery/widget.js:64
+msgid "UPS"
+msgstr ""
+
+#: widgets/battery/widget.js:65 widgets/battery/widget.js:90
+msgid "Mouse"
+msgstr ""
+
+#: widgets/battery/widget.js:66 widgets/battery/widget.js:93
+msgid "Keyboard"
+msgstr ""
+
+#: widgets/battery/widget.js:67
+msgid "PDA"
+msgstr ""
+
+#: widgets/battery/widget.js:68 widgets/battery/widget.js:111 widgets/battery/widget.js:407
+msgid "Phone"
+msgstr ""
+
+#: widgets/battery/widget.js:69
+msgid "Media Player"
+msgstr ""
+
+#: widgets/battery/widget.js:70 widgets/battery/widget.js:96
+msgid "Tablet"
+msgstr ""
+
+#: widgets/battery/widget.js:71 widgets/battery/widget.js:114
+msgid "Computer"
+msgstr ""
+
+#: widgets/battery/widget.js:72 widgets/battery/widget.js:99
+msgid "Gamepad"
+msgstr ""
+
+#: widgets/battery/widget.js:73
+msgid "Stylus"
+msgstr ""
+
+#: widgets/battery/widget.js:74
+msgid "Touchpad"
+msgstr ""
+
+#: widgets/battery/widget.js:75 widgets/battery/widget.js:102
+msgid "Headset"
+msgstr ""
+
+#: widgets/battery/widget.js:76 widgets/battery/widget.js:108
+msgid "Speakers"
+msgstr ""
+
+#: widgets/battery/widget.js:77 widgets/battery/widget.js:105
+msgid "Headphones"
+msgstr ""
+
+#: widgets/battery/widget.js:78
+msgid "Audio Device"
+msgstr ""
+
+#: widgets/battery/widget.js:79
+msgid "Device"
+msgstr ""
+
+#: widgets/battery/widget.js:335
+msgid "Bluetooth Device"
+msgstr ""
+
+#: widgets/battery/widget.js:1066
+msgid "No batteries found"
+msgstr ""
+
+#: widgets/calendar/widget.js:168 widgets/calendar/widget.js:168
+msgid "S"
+msgstr ""
+
+#: widgets/calendar/widget.js:168
+msgid "M"
+msgstr ""
+
+#: widgets/calendar/widget.js:168 widgets/calendar/widget.js:168
+msgid "T"
+msgstr ""
+
+#: widgets/calendar/widget.js:168
+msgid "W"
+msgstr ""
+
+#: widgets/calendar/widget.js:168
+msgid "F"
+msgstr ""
+
+#: widgets/media/widget.js:331
+msgid "Album artwork"
+msgstr ""
+
+#: widgets/media/widget.js:421 widgets/media/widget.js:422 widgets/media/widget.js:453
+msgid "No media player detected"
+msgstr ""
+
+#: widgets/media/widget.js:429
+msgid "Unknown track"
+msgstr ""
+
+#: widgets/media/widget.js:429 widgets/media/widget.js:458
+msgid "Nothing playing"
+msgstr ""
+
+#: widgets/media/widget.js:430
+msgid "Unknown artist"
+msgstr ""
+
+#: widgets/media/widget.js:468
+msgid "♪ Instrumental"
+msgstr ""
+
+#: widgets/media/widget.js:494
+msgid "No lyrics found"
+msgstr ""
+
+#: widgets/photos/widget.js:188
+msgid "No photos found — check Photos settings"
+msgstr ""
+
+#: widgets/weather/widget.js:71
+msgid "It feels like %s"
+msgstr ""
+
+#: widgets/weather/widget.js:124 widgets/weather/widget.js:181
+msgid "Weather unavailable"
+msgstr ""
+
+#: widgets/weather/widget.js:184
+msgid "Open Weather to set a location"
+msgstr ""
+
+#: widgets/weather/widget.js:225
+msgid "Current weather conditions"
+msgstr ""
+

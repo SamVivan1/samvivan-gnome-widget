@@ -1,0 +1,1046 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: desktop-widget 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/SamVivan1/samvivan-gnome-widget/issues\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: extension.js:162
+msgid "Printer connected"
+msgstr "Printer terhubung"
+
+#: extension.js:164
+msgid "Printer disconnected"
+msgstr "Printer terputus"
+
+#: extension.js:169
+msgid "Print resumed"
+msgstr "Cetakan dilanjutkan"
+
+#: extension.js:169
+msgid "Print started"
+msgstr "Cetakan dimulai"
+
+#: extension.js:172
+msgid "Print paused"
+msgstr "Cetakan dijeda"
+
+#: extension.js:174
+msgid "Print finished"
+msgstr "Cetakan selesai"
+
+#: extension.js:176
+msgid "Print failed"
+msgstr "Cetakan gagal"
+
+#: extension.js:184
+msgid "Unknown file"
+msgstr "Berkas tak dikenal"
+
+#: extension.js:188
+msgid "The printer is online."
+msgstr "Printer sedang online."
+
+#: extension.js:190
+msgid "The printer went offline — check the bridge and LAN mode."
+msgstr "Printer offline — periksa bridge dan mode LAN."
+
+#: extension.js:1009
+msgid "Desktop Widgets"
+msgstr "Widget Desktop"
+
+#: extension.js:1015
+msgid "Edit Widgets"
+msgstr "Edit Widget"
+
+#: extension.js:1025
+msgid "Hide All Widgets"
+msgstr "Sembunyikan Semua Widget"
+
+#: extension.js:1038 prefs.js:997
+msgid "Add %s"
+msgstr "Tambah %s"
+
+#: extension.js:1045
+msgid "Reset Default Widgets"
+msgstr "Kembalikan Widget Bawaan"
+
+#: extension.js:1054 prefs.js:206
+msgid "Donate"
+msgstr "Donasi"
+
+#: extension.js:1355 prefs.js:1071
+msgid "Remove widget"
+msgstr "Hapus widget"
+
+#: prefs.js:21 widgets/clock/widget.js:8
+msgid "Clock"
+msgstr "Jam"
+
+#: prefs.js:22 prefs.js:395 widgets/calendar/widget.js:6
+msgid "Calendar"
+msgstr "Kalender"
+
+#: prefs.js:23 widgets/agenda/widget.js:18
+msgid "Agenda"
+msgstr "Agenda"
+
+#: prefs.js:24 widgets/weather/widget.js:11
+msgid "Weather"
+msgstr "Cuaca"
+
+#: prefs.js:25 prefs.js:228 widgets/photos/widget.js:12 widgets/photos/widget.js:184
+msgid "Photos"
+msgstr "Foto"
+
+#: prefs.js:26 widgets/battery/widget.js:30 widgets/battery/widget.js:63
+msgid "Battery"
+msgstr "Baterai"
+
+#: prefs.js:27 prefs.js:506 widgets/bambu/widget.js:17 widgets/bambu/widget.js:1233
+msgid "Bambu Lab"
+msgstr "Bambu Lab"
+
+#: prefs.js:28 prefs.js:573 widgets/media/widget.js:15 widgets/media/widget.js:420
+msgid "Music"
+msgstr "Musik"
+
+#: prefs.js:74
+msgid "Primary monitor"
+msgstr "Monitor utama"
+
+#: prefs.js:83
+msgid "Monitor %s"
+msgstr "Monitor %s"
+
+#: prefs.js:87
+msgid "%s (%s×%s)"
+msgstr "%s (%s×%s)"
+
+#: prefs.js:113
+msgid "General"
+msgstr "Umum"
+
+#: prefs.js:118
+msgid "Placement"
+msgstr "Penempatan"
+
+#: prefs.js:119
+msgid "Where the widgets live and how they are positioned."
+msgstr "Di mana widget berada dan bagaimana posisinya."
+
+#: prefs.js:125
+msgid "Monitor"
+msgstr "Monitor"
+
+#: prefs.js:137
+msgid "Grid size"
+msgstr "Ukuran grid"
+
+#: prefs.js:138
+msgid "Snap grid in pixels used while dragging widgets"
+msgstr "Ukuran grid dalam piksel saat menyeret widget"
+
+#: prefs.js:145
+msgid "Widget gap"
+msgstr "Jarak widget"
+
+#: prefs.js:146
+msgid "Spacing in pixels between widgets and the screen edges"
+msgstr "Jarak dalam piksel antara widget dan tepi layar"
+
+#: prefs.js:153
+msgid "Snap to grid"
+msgstr "Rapatkan ke grid"
+
+#: prefs.js:154
+msgid "Snap widget positions to the grid while dragging"
+msgstr "Kunci posisi widget ke grid saat diseret"
+
+#: prefs.js:161
+msgid "Behavior"
+msgstr "Perilaku"
+
+#: prefs.js:164
+msgid "Edit mode"
+msgstr "Mode edit"
+
+#: prefs.js:165
+msgid "Show drag handles and remove buttons on the widgets"
+msgstr "Tampilkan handle seret dan tombol hapus pada widget"
+
+#: prefs.js:171
+msgid "Hide all widgets"
+msgstr "Sembunyikan semua widget"
+
+#: prefs.js:172
+msgid "Temporarily hide every widget without deleting the layout"
+msgstr "Sembunyikan semua widget sementara tanpa menghapus tata letak"
+
+#: prefs.js:178
+msgid "Widget opacity (%)"
+msgstr "Opasitas widget (%)"
+
+#: prefs.js:187
+msgid "Top panel"
+msgstr "Panel atas"
+
+#: prefs.js:188
+msgid "Control the Desktop Widget button in the top panel."
+msgstr "Kontrol tombol Desktop Widget di panel atas."
+
+#: prefs.js:192
+msgid "Show panel icon"
+msgstr "Tampilkan ikon panel"
+
+#: prefs.js:193
+msgid "Show the Desktop Widget button in the top panel"
+msgstr "Tampilkan tombol Desktop Widget di panel atas"
+
+#: prefs.js:201
+msgid "Support"
+msgstr "Dukungan"
+
+#: prefs.js:202
+msgid "If Desktop Widget is useful, consider supporting its development."
+msgstr "Jika Desktop Widget bermanfaat, pertimbangkan untuk mendukung pengembangannya."
+
+#: prefs.js:207
+msgid "Support development with a small donation via Ko-fi"
+msgstr "Dukung pengembangan dengan donasi kecil via Ko-fi"
+
+#: prefs.js:237
+msgid "Display"
+msgstr "Tampilan"
+
+#: prefs.js:238
+msgid "Where the Photos widget gets its images and how often it changes."
+msgstr "Dari mana widget Photos mengambil gambar dan seberapa sering berubah."
+
+#: prefs.js:242
+msgid "Photo source"
+msgstr "Sumber foto"
+
+#: prefs.js:243
+msgid "Immich is used first; local photos are a fallback when unavailable"
+msgstr "Immich digunakan lebih dulu; foto lokal sebagai cadangan saat tidak tersedia"
+
+#: prefs.js:244
+msgid "Immich + local (fallback)"
+msgstr "Immich + lokal (cadangan)"
+
+#: prefs.js:244
+msgid "Immich only"
+msgstr "Hanya Immich"
+
+#: prefs.js:244
+msgid "Local only"
+msgstr "Hanya lokal"
+
+#: prefs.js:253
+msgid "Change interval (minutes)"
+msgstr "Interval ganti (menit)"
+
+#: prefs.js:265
+msgid "Immich"
+msgstr "Immich"
+
+#: prefs.js:266
+msgid "Pull random photos from your Immich server. Create an API key under Account Settings → API Keys."
+msgstr "Ambil foto acak dari server Immich Anda. Buat kunci API di Account Settings → API Keys."
+
+#: prefs.js:269
+msgid "Server URL"
+msgstr "URL server"
+
+#: prefs.js:277
+msgid "Unencrypted http:// — anyone on the network path can read your API key. Prefer https://"
+msgstr "Http:// tanpa enkripsi — siapa pun di jalur jaringan bisa membaca API key-mu. Utamakan https://"
+
+#: prefs.js:284
+msgid "API key"
+msgstr "Kunci API"
+
+#: prefs.js:292
+msgid "Show"
+msgstr "Tampilkan"
+
+#: prefs.js:293
+msgid "All photos"
+msgstr "Semua foto"
+
+#: prefs.js:293
+msgid "Favorites only"
+msgstr "Hanya favorit"
+
+#: prefs.js:293
+msgid "Specific album"
+msgstr "Album tertentu"
+
+#: prefs.js:298
+msgid "Album"
+msgstr "Album"
+
+#: prefs.js:299 prefs.js:346
+msgid "Loading albums…"
+msgstr "Memuat album…"
+
+#: prefs.js:304
+msgid "Image quality"
+msgstr "Kualitas gambar"
+
+#: prefs.js:305
+msgid "Preview (recommended)"
+msgstr "Pratinjau (disarankan)"
+
+#: prefs.js:305
+msgid "Thumbnail (lightest)"
+msgstr "Thumbnail (paling ringan)"
+
+#: prefs.js:305
+msgid "Full size"
+msgstr "Ukuran penuh"
+
+#: prefs.js:319
+msgid "No albums found"
+msgstr "Tidak ada album ditemukan"
+
+#: prefs.js:355
+msgid "Album list unavailable"
+msgstr "Daftar album tidak tersedia"
+
+#: prefs.js:400
+msgid "Calendars"
+msgstr "Kalender"
+
+#: prefs.js:401
+msgid "Which calendars the Calendar and Agenda widgets read from Evolution. Deselecting every calendar shows all of them."
+msgstr "Kalender mana yang dibaca widget Calendar dan Agenda dari Evolution. Membatalkan pilihan semua kalender menampilkan semuanya."
+
+#: prefs.js:404
+msgid "Loading calendars…"
+msgstr "Memuat kalender…"
+
+#: prefs.js:418 prefs.js:462
+msgid "Calendar support unavailable"
+msgstr "Dukungan kalender tidak tersedia"
+
+#: prefs.js:419 prefs.js:463
+msgid "Install python3-gi and Evolution Data Server introspection"
+msgstr "Pasang python3-gi dan introspeksi Evolution Data Server"
+
+#: prefs.js:430 prefs.js:441 prefs.js:451
+msgid "Could not read calendars"
+msgstr "Tidak dapat membaca kalender"
+
+#: prefs.js:470
+msgid "No calendars found"
+msgstr "Tidak ada kalender ditemukan"
+
+#: prefs.js:471
+msgid "Add a calendar in GNOME Calendar or Evolution"
+msgstr "Tambahkan kalender di GNOME Calendar atau Evolution"
+
+#: prefs.js:493
+msgid "Public holidays"
+msgstr "Hari libur nasional"
+
+#: prefs.js:511
+msgid "Bridge connection"
+msgstr "Koneksi bridge"
+
+#: prefs.js:512
+msgid "Point the widget at the self-hosted Bambu bridge (see homelab/bambu-bridge). Run it next to the printer and expose it through a Cloudflare Tunnel."
+msgstr "Arahkan widget ke Bambu bridge yang self-hosted (lihat homelab/bambu-bridge). Jalankan di samping printer dan ekspos melalui Cloudflare Tunnel."
+
+#: prefs.js:515
+msgid "Bridge URL"
+msgstr "URL bridge"
+
+#: prefs.js:523
+msgid "Unencrypted http:// — anyone on the network path can read your bridge token. Prefer https://"
+msgstr "Http:// tanpa enkripsi — siapa pun di jalur jaringan bisa membaca token bridge-mu. Utamakan https://"
+
+#: prefs.js:530
+msgid "Bearer token"
+msgstr "Token bearer"
+
+#: prefs.js:538
+msgid "Refresh interval (seconds)"
+msgstr "Interval refresh (detik)"
+
+#: prefs.js:539
+msgid "How often the widget polls the bridge (3-300)"
+msgstr "Seberapa sering widget menanyai bridge (3-300)"
+
+#: prefs.js:546
+msgid "Print notifications"
+msgstr "Notifikasi cetak"
+
+#: prefs.js:547
+msgid "Tell me when the printer connects or disconnects, and when a print starts, pauses, finishes or fails"
+msgstr "Beri tahu saat printer terhubung atau terputus, dan saat cetak dimulai, dijeda, selesai, atau gagal"
+
+#: prefs.js:553
+msgid "Connection status"
+msgstr "Status koneksi"
+
+#: prefs.js:554
+msgid "Not tested yet"
+msgstr "Belum diuji"
+
+#: prefs.js:557
+msgid "Test connection"
+msgstr "Uji koneksi"
+
+#: prefs.js:578
+msgid "Lyrics"
+msgstr "Lirik"
+
+#: prefs.js:579
+msgid "The Music widget reads what other apps play over MPRIS. Time-synced lyrics are fetched from lrclib.net — each lookup sends the track title, artist, album, and duration — and cached under ~/.cache/desktop-widget/lyrics."
+msgstr "Widget Musik membaca apa yang diputar aplikasi lain melalui MPRIS. Lirik tersinkron diambil dari lrclib.net — setiap pencarian mengirim judul trek, artis, album, dan durasi — dan disimpan di ~/.cache/desktop-widget/lyrics."
+
+#: prefs.js:583
+msgid "Show lyrics"
+msgstr "Tampilkan lirik"
+
+#: prefs.js:584
+msgid "Highlight the current line of the song while it plays"
+msgstr "Sorot baris lirik yang sedang diputar"
+
+#: prefs.js:590
+msgid "Lyrics offset (ms)"
+msgstr "Offset lirik (ms)"
+
+#: prefs.js:591
+msgid "Shift the timing to line the lyrics up with the audio"
+msgstr "Geser timing agar lirik selaras dengan audio"
+
+#: prefs.js:614
+msgid "Offline face"
+msgstr "Wajah offline"
+
+#: prefs.js:615
+msgid "What to show when the bridge is reachable but the printer is offline."
+msgstr "Yang ditampilkan saat bridge dapat dijangkau tapi printer offline."
+
+#: prefs.js:619
+msgid "Animated face"
+msgstr "Wajah animasi"
+
+#: prefs.js:620
+msgid "Show a cute mochi face that reacts to temperature, battery and CPU load instead of a plain “Printer offline” message"
+msgstr "Tampilkan wajah mochi lucu yang bereaksi terhadap suhu, baterai, dan beban CPU alih-alih pesan “Printer offline” biasa"
+
+#: prefs.js:626
+msgid "Always show the face"
+msgstr "Selalu tampilkan wajah"
+
+#: prefs.js:627
+msgid "Show it even when the printer is online or the bridge is unreachable (good for testing)"
+msgstr "Tampilkan bahkan saat printer online atau bridge tidak dapat dijangkau (bagus untuk pengujian)"
+
+#: prefs.js:633
+msgid "Show the face while printing"
+msgstr "Tampilkan wajah saat mencetak"
+
+#: prefs.js:634
+msgid "Replace the job details with the face so it can react to print events (printing, paused, failed, finished)"
+msgstr "Ganti detail pekerjaan dengan wajah agar dapat bereaksi terhadap kejadian cetak (mencetak, dijeda, gagal, selesai)"
+
+#: prefs.js:640
+msgid "Use system accent colour"
+msgstr "Gunakan warna aksen sistem"
+
+#: prefs.js:641
+msgid "Turn off to pick a custom colour for the face"
+msgstr "Matikan untuk memilih warna kustom untuk wajah"
+
+#: prefs.js:645
+msgid "Face colour"
+msgstr "Warna wajah"
+
+#: prefs.js:651
+msgid "Caption (leave empty to hide)"
+msgstr "Keterangan (kosongkan untuk menyembunyikan)"
+
+#: prefs.js:675
+msgid "Hot above"
+msgstr "Panas di atas"
+
+#: prefs.js:675
+msgid "Temperature (°C) at or above which the face looks hot"
+msgstr "Suhu (°C) di mana wajah terlihat panas"
+
+#: prefs.js:676
+msgid "Sleepy below"
+msgstr "Mengantuk di bawah"
+
+#: prefs.js:676
+msgid "Battery (%) at or below which the face looks sleepy while unplugged"
+msgstr "Baterai (%) di mana wajah terlihat mengantuk saat tidak dicolok"
+
+#: prefs.js:677
+msgid "Busy above"
+msgstr "Sibuk di atas"
+
+#: prefs.js:677
+msgid "CPU load (%) at or above which the face looks busy"
+msgstr "Beban CPU (%) di mana wajah terlihat sibuk"
+
+#: prefs.js:678
+msgid "Overloaded above"
+msgstr "Kelebihan beban di atas"
+
+#: prefs.js:678
+msgid "RAM usage (%) at or above which the face looks overloaded"
+msgstr "Penggunaan RAM (%) di mana wajah terlihat kelebihan beban"
+
+#: prefs.js:760 prefs.js:761
+msgid "Set the bridge URL and token first"
+msgstr "Atur URL bridge dan token terlebih dahulu"
+
+#: prefs.js:765
+msgid "Testing %s…"
+msgstr "Menguji %s…"
+
+#: prefs.js:780
+msgid "Connection timed out after 15s"
+msgstr "Koneksi habis waktu setelah 15 detik"
+
+#: prefs.js:781
+msgid "Connection timed out"
+msgstr "Koneksi habis waktu"
+
+#: prefs.js:801
+msgid "HTTP 502 — the tunnel is up but the bridge is not running"
+msgstr "HTTP 502 — tunnel aktif tapi bridge tidak berjalan"
+
+#: prefs.js:803
+msgid "HTTP 401 — token does not match API_TOKEN"
+msgstr "HTTP 401 — token tidak cocok dengan API_TOKEN"
+
+#: prefs.js:804
+msgid "Bridge replied with HTTP %s"
+msgstr "Bridge membalas dengan HTTP %s"
+
+#: prefs.js:810
+msgid "Bridge reachable, printer connected"
+msgstr "Bridge dapat dijangkau, printer terhubung"
+
+#: prefs.js:811
+msgid "Bridge reachable, printer not connected (mock: %s)"
+msgstr "Bridge dapat dijangkau, printer tidak terhubung (mock: %s)"
+
+#: prefs.js:815 prefs.js:834
+msgid "Connection failed: %s"
+msgstr "Koneksi gagal: %s"
+
+#: prefs.js:816 prefs.js:835
+msgid "Connection failed — see Bambu Lab page"
+msgstr "Koneksi gagal — lihat halaman Bambu Lab"
+
+#: prefs.js:828 prefs.js:829
+msgid "Invalid bridge URL"
+msgstr "URL bridge tidak valid"
+
+#: prefs.js:842
+msgid "Hidden"
+msgstr "Tersembunyi"
+
+#: prefs.js:845
+msgid "Position: %s, %s · %s×%s"
+msgstr "Posisi: %s, %s · %s×%s"
+
+#: prefs.js:851
+msgid "Developer"
+msgstr "Pengembang"
+
+#: prefs.js:856
+msgid "Developer mode"
+msgstr "Mode pengembang"
+
+#: prefs.js:857
+msgid "Reveal extra controls for testing widgets without real-world conditions."
+msgstr "Tampilkan kontrol ekstra untuk menguji widget tanpa kondisi dunia nyata."
+
+#: prefs.js:861
+msgid "Enable developer mode"
+msgstr "Aktifkan mode pengembang"
+
+#: prefs.js:862
+msgid "Show testing controls such as forcing the Bambu face mood"
+msgstr "Tampilkan kontrol pengujian seperti memaksa mood wajah Bambu"
+
+#: prefs.js:869
+msgid "Bambu face"
+msgstr "Wajah Bambu"
+
+#: prefs.js:870
+msgid "Preview every mood without stressing the CPU or draining the battery. Turn on “Always show the face” on the Bambu Lab page to see it while the printer is online."
+msgstr "Pratinjau setiap mood tanpa membebani CPU atau menguras baterai. Aktifkan “Selalu tampilkan wajah” di halaman Bambu Lab untuk melihatnya saat printer online."
+
+#: prefs.js:874
+msgid "Cycle all moods"
+msgstr "Putar semua mood"
+
+#: prefs.js:875
+msgid "Rotate through chill, hot, sleepy, charging, busy and overload automatically"
+msgstr "Putar otomatis melalui chill, hot, sleepy, charging, busy, dan overload"
+
+#: prefs.js:882
+msgid "Force mood"
+msgstr "Paksa mood"
+
+#: prefs.js:883
+msgid "Auto (real sensors)"
+msgstr "Otomatis (sensor nyata)"
+
+#: prefs.js:883 widgets/bambu/widget.js:166 widgets/bambu/widget.js:444
+msgid "Chill"
+msgstr "Santai"
+
+#: prefs.js:883 widgets/bambu/widget.js:167
+msgid "Hot"
+msgstr "Panas"
+
+#: prefs.js:883 widgets/bambu/widget.js:168
+msgid "Sleepy"
+msgstr "Mengantuk"
+
+#: prefs.js:883 widgets/bambu/widget.js:169
+msgid "Charging"
+msgstr "Mengisi daya"
+
+#: prefs.js:883 widgets/bambu/widget.js:170
+msgid "Busy"
+msgstr "Sibuk"
+
+#: prefs.js:883 widgets/bambu/widget.js:171
+msgid "Overloaded"
+msgstr "Kelebihan beban"
+
+#: prefs.js:883 widgets/bambu/widget.js:25 widgets/bambu/widget.js:172 widgets/bambu/widget.js:1280
+msgid "Printing"
+msgstr "Mencetak"
+
+#: prefs.js:883 widgets/bambu/widget.js:26 widgets/bambu/widget.js:173
+msgid "Paused"
+msgstr "Dijeda"
+
+#: prefs.js:883 widgets/bambu/widget.js:174
+msgid "Error"
+msgstr "Kesalahan"
+
+#: prefs.js:883 widgets/bambu/widget.js:27 widgets/bambu/widget.js:175
+msgid "Finished"
+msgstr "Selesai"
+
+#: prefs.js:918
+msgid "Widgets"
+msgstr "Widget"
+
+#: prefs.js:923
+msgid "Individual widgets"
+msgstr "Widget individual"
+
+#: prefs.js:924
+msgid "Add, remove, show or hide each widget and fine-tune its position and size."
+msgstr "Tambah, hapus, tampilkan, atau sembunyikan setiap widget dan atur posisi serta ukurannya."
+
+#: prefs.js:929
+msgid "Add widget"
+msgstr "Tambah widget"
+
+#: prefs.js:930
+msgid "Adds a new widget to the layout below."
+msgstr "Menambahkan widget baru ke tata letak di bawah."
+
+#: prefs.js:951
+msgid "No widgets configured"
+msgstr "Tidak ada widget yang dikonfigurasi"
+
+#: prefs.js:952
+msgid "Add one from the \"Add widget\" section below."
+msgstr "Tambahkan dari bagian \"Tambah widget\" di bawah."
+
+#: prefs.js:968
+msgid "Reset to default layout"
+msgstr "Kembalikan ke tata letak default"
+
+#: prefs.js:973
+msgid "Reset to default layout?"
+msgstr "Kembalikan ke tata letak bawaan?"
+
+#: prefs.js:974
+msgid "Every widget position, size, and visibility setting will be replaced with the defaults."
+msgstr "Semua posisi, ukuran, dan pengaturan visibilitas widget akan diganti dengan bawaan."
+
+#: prefs.js:976 prefs.js:1079
+msgid "Cancel"
+msgstr "Batal"
+
+#: prefs.js:977
+msgid "Reset"
+msgstr "Kembalikan"
+
+#: prefs.js:1039
+msgid "Visible"
+msgstr "Terlihat"
+
+#: prefs.js:1066
+msgid "X position"
+msgstr "Posisi X"
+
+#: prefs.js:1067
+msgid "Y position"
+msgstr "Posisi Y"
+
+#: prefs.js:1068
+msgid "Width"
+msgstr "Lebar"
+
+#: prefs.js:1069
+msgid "Height"
+msgstr "Tinggi"
+
+#: prefs.js:1076
+msgid "Remove this widget?"
+msgstr "Hapus widget ini?"
+
+#: prefs.js:1077
+msgid "The widget and its position and size settings will be deleted."
+msgstr "Widget beserta pengaturan posisi dan ukurannya akan dihapus."
+
+#: prefs.js:1080
+msgid "Remove"
+msgstr "Hapus"
+
+#: lib/bambuData.js:179
+msgid "Set the endpoint URL and token in preferences"
+msgstr "Atur URL endpoint dan token di preferensi"
+
+#: lib/bambuData.js:203
+msgid "invalid endpoint URL: %s"
+msgstr "URL endpoint tidak valid: %s"
+
+#: lib/bambuData.js:207
+msgid "request failed: %s"
+msgstr "permintaan gagal: %s"
+
+#: lib/bambuData.js:213
+msgid "server responded with status %s"
+msgstr "server membalas dengan status %s"
+
+#: lib/bambuData.js:222
+msgid "could not parse response: %s"
+msgstr "tidak dapat mengurai respons: %s"
+
+#: lib/bambuData.js:227
+msgid "bridge reported an error"
+msgstr "bridge melaporkan kesalahan"
+
+#: lib/calendarData.js:140
+msgid "python3 was not found on PATH"
+msgstr "python3 tidak ditemukan di PATH"
+
+#: lib/calendarData.js:145
+msgid "calendar helper script is missing"
+msgstr "skrip pembantu kalender tidak ada"
+
+#: lib/calendarData.js:181
+msgid "could not start the calendar helper: %s"
+msgstr "tidak dapat menjalankan pembantu kalender: %s"
+
+#: lib/calendarData.js:207
+msgid "calendar helper failed: %s"
+msgstr "pembantu kalender gagal: %s"
+
+#: lib/calendarData.js:216
+msgid "could not parse calendar data: %s"
+msgstr "tidak dapat mengurai data kalender: %s"
+
+#: lib/calendarData.js:222
+msgid "calendar data is unavailable"
+msgstr "data kalender tidak tersedia"
+
+#: widgets/agenda/widget.js:55
+msgid "All day"
+msgstr "Seharian"
+
+#: widgets/agenda/widget.js:81
+msgid "Today"
+msgstr "Hari ini"
+
+#: widgets/agenda/widget.js:85
+msgid "Tomorrow"
+msgstr "Besok"
+
+#: widgets/agenda/widget.js:138
+msgid "No events today"
+msgstr "Tidak ada acara hari ini"
+
+#: widgets/agenda/widget.js:142 widgets/agenda/widget.js:252
+msgid "+%s more"
+msgstr "+%s lagi"
+
+#: widgets/agenda/widget.js:164
+msgid "Calendar module unavailable"
+msgstr "Modul kalender tidak tersedia"
+
+#: widgets/agenda/widget.js:168
+msgid "Calendar data unavailable — install python3-gi and Evolution Data Server"
+msgstr "Data kalender tidak tersedia — pasang python3-gi dan Evolution Data Server"
+
+#: widgets/agenda/widget.js:172
+msgid "Could not read calendar data"
+msgstr "Tidak dapat membaca data kalender"
+
+#: widgets/agenda/widget.js:175
+msgid "Loading calendar…"
+msgstr "Memuat kalender…"
+
+#: widgets/agenda/widget.js:209
+msgid "No upcoming events"
+msgstr "Tidak ada acara mendatang"
+
+#: widgets/agenda/widget.js:219
+msgid "Happening now: %s until %s"
+msgstr "Berlangsung sekarang: %s sampai %s"
+
+#: widgets/agenda/widget.js:220
+msgid "Next up: %s in %s"
+msgstr "Berikutnya: %s dalam %s"
+
+#: widgets/bambu/widget.js:24
+msgid "Idle"
+msgstr "Diam"
+
+#: widgets/bambu/widget.js:28
+msgid "Failed"
+msgstr "Gagal"
+
+#: widgets/bambu/widget.js:29
+msgid "Preparing"
+msgstr "Menyiapkan"
+
+#: widgets/bambu/widget.js:30
+msgid "Slicing"
+msgstr "Mengiris"
+
+#: widgets/bambu/widget.js:95
+msgid "%s min left"
+msgstr "%s menit lagi"
+
+#: widgets/bambu/widget.js:98
+msgid "%s h left"
+msgstr "%s jam lagi"
+
+#: widgets/bambu/widget.js:101
+msgid "%s h %s min left"
+msgstr "%s jam %s menit lagi"
+
+#: widgets/bambu/widget.js:378
+msgid "Printer status face"
+msgstr "Wajah status printer"
+
+#: widgets/bambu/widget.js:440
+msgid "load %s%%"
+msgstr "beban %s%%"
+
+#: widgets/bambu/widget.js:441
+msgid "ram %s%%"
+msgstr "ram %s%%"
+
+#: widgets/bambu/widget.js:1194
+msgid "AMS · %s"
+msgstr "AMS · %s"
+
+#: widgets/bambu/widget.js:1194
+msgid "AMS"
+msgstr "AMS"
+
+#: widgets/bambu/widget.js:1245
+msgid "No active print"
+msgstr "Tidak ada cetak aktif"
+
+#: widgets/bambu/widget.js:1257
+msgid "Layer %s / %s"
+msgstr "Lapisan %s / %s"
+
+#: widgets/bambu/widget.js:1261
+msgid "Nozzle %s · Bed %s"
+msgstr "Nozzle %s · Bed %s"
+
+#: widgets/bambu/widget.js:1283
+msgid "%s · %s%%"
+msgstr "%s · %s%%"
+
+#: widgets/bambu/widget.js:1320
+msgid "Bambu Lab is unavailable"
+msgstr "Bambu Lab tidak tersedia"
+
+#: widgets/bambu/widget.js:1324
+msgid "Configure the Bambu bridge endpoint and token in Settings"
+msgstr "Konfigurasikan endpoint dan token Bambu bridge di Pengaturan"
+
+#: widgets/bambu/widget.js:1328
+msgid "Bambu bridge unreachable"
+msgstr "Bambu bridge tidak dapat dijangkau"
+
+#: widgets/bambu/widget.js:1332
+msgid "Connecting to the Bambu bridge…"
+msgstr "Menghubungkan ke Bambu bridge…"
+
+#: widgets/bambu/widget.js:1336
+msgid "Waiting for the Bambu bridge…"
+msgstr "Menunggu Bambu bridge…"
+
+#: widgets/bambu/widget.js:1339
+msgid "Printer offline"
+msgstr "Printer offline"
+
+#: widgets/battery/widget.js:64
+msgid "UPS"
+msgstr "UPS"
+
+#: widgets/battery/widget.js:65 widgets/battery/widget.js:90
+msgid "Mouse"
+msgstr "Mouse"
+
+#: widgets/battery/widget.js:66 widgets/battery/widget.js:93
+msgid "Keyboard"
+msgstr "Keyboard"
+
+#: widgets/battery/widget.js:67
+msgid "PDA"
+msgstr "PDA"
+
+#: widgets/battery/widget.js:68 widgets/battery/widget.js:111 widgets/battery/widget.js:407
+msgid "Phone"
+msgstr "Telepon"
+
+#: widgets/battery/widget.js:69
+msgid "Media Player"
+msgstr "Pemutar media"
+
+#: widgets/battery/widget.js:70 widgets/battery/widget.js:96
+msgid "Tablet"
+msgstr "Tablet"
+
+#: widgets/battery/widget.js:71 widgets/battery/widget.js:114
+msgid "Computer"
+msgstr "Komputer"
+
+#: widgets/battery/widget.js:72 widgets/battery/widget.js:99
+msgid "Gamepad"
+msgstr "Gamepad"
+
+#: widgets/battery/widget.js:73
+msgid "Stylus"
+msgstr "Stylus"
+
+#: widgets/battery/widget.js:74
+msgid "Touchpad"
+msgstr "Touchpad"
+
+#: widgets/battery/widget.js:75 widgets/battery/widget.js:102
+msgid "Headset"
+msgstr "Headset"
+
+#: widgets/battery/widget.js:76 widgets/battery/widget.js:108
+msgid "Speakers"
+msgstr "Speaker"
+
+#: widgets/battery/widget.js:77 widgets/battery/widget.js:105
+msgid "Headphones"
+msgstr "Headphone"
+
+#: widgets/battery/widget.js:78
+msgid "Audio Device"
+msgstr "Perangkat audio"
+
+#: widgets/battery/widget.js:79
+msgid "Device"
+msgstr "Perangkat"
+
+#: widgets/battery/widget.js:335
+msgid "Bluetooth Device"
+msgstr "Perangkat Bluetooth"
+
+#: widgets/battery/widget.js:1066
+msgid "No batteries found"
+msgstr "Tidak ada baterai ditemukan"
+
+#: widgets/calendar/widget.js:168 widgets/calendar/widget.js:168
+msgid "S"
+msgstr "S"
+
+#: widgets/calendar/widget.js:168
+msgid "M"
+msgstr "S"
+
+#: widgets/calendar/widget.js:168 widgets/calendar/widget.js:168
+msgid "T"
+msgstr "R"
+
+#: widgets/calendar/widget.js:168
+msgid "W"
+msgstr "K"
+
+#: widgets/calendar/widget.js:168
+msgid "F"
+msgstr "J"
+
+#: widgets/media/widget.js:331
+msgid "Album artwork"
+msgstr "Artwork album"
+
+#: widgets/media/widget.js:421 widgets/media/widget.js:422 widgets/media/widget.js:453
+msgid "No media player detected"
+msgstr "Tidak ada pemutar media terdeteksi"
+
+#: widgets/media/widget.js:429
+msgid "Unknown track"
+msgstr "Trek tak dikenal"
+
+#: widgets/media/widget.js:429 widgets/media/widget.js:458
+msgid "Nothing playing"
+msgstr "Tidak ada yang diputar"
+
+#: widgets/media/widget.js:430
+msgid "Unknown artist"
+msgstr "Artis tak dikenal"
+
+#: widgets/media/widget.js:468
+msgid "♪ Instrumental"
+msgstr "♪ Instrumental"
+
+#: widgets/media/widget.js:494
+msgid "No lyrics found"
+msgstr "Lirik tidak ditemukan"
+
+#: widgets/photos/widget.js:188
+msgid "No photos found — check Photos settings"
+msgstr "Tidak ada foto ditemukan — periksa pengaturan Foto"
+
+#: widgets/weather/widget.js:71
+msgid "It feels like %s"
+msgstr "Terasa seperti %s"
+
+#: widgets/weather/widget.js:124 widgets/weather/widget.js:181
+msgid "Weather unavailable"
+msgstr "Cuaca tidak tersedia"
+
+#: widgets/weather/widget.js:184
+msgid "Open Weather to set a location"
+msgstr "Buka Weather untuk mengatur lokasi"
+
+#: widgets/weather/widget.js:225
+msgid "Current weather conditions"
+msgstr "Kondisi cuaca saat ini"
+

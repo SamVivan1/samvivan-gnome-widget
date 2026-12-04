@@ -1,0 +1,94 @@
+.widget-media {
+	spacing: 0;
+}
+
+.widget-media-main {
+	spacing: 18px;
+}
+
+.widget-media-left {
+	width: 132px;
+	spacing: 6px;
+}
+
+.widget-media-art {
+	width: 124px;
+	height: 124px;
+	border-radius: 16px;
+	background-color: rgba(127, 127, 127, 0.10);
+	background-size: cover;
+	background-position: center center;
+	background-repeat: no-repeat;
+	border: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+.widget-media-art:hover {
+	border-color: rgba(127, 127, 127, 0.40);
+}
+
+.widget-media-art-icon {
+	icon-size: 48px;
+	color: rgba(127, 127, 127, 0.6);
+}
+
+.widget-media-title {
+	font-size: 15px;
+	font-weight: 700;
+	text-align: center;
+	ellipsize: end;
+}
+
+.widget-media-artist {
+	font-size: 12px;
+	opacity: 0.8;
+	text-align: center;
+	ellipsize: end;
+}
+
+.widget-media-progress {
+	height: 4px;
+	border-radius: 2px;
+	margin-top: 2px;
+	background-color: rgba(127, 127, 127, 0.28);
+}
+
+.widget-media-progress-fill {
+	background-color: #ffffff;
+	border-radius: 2px;
+}
+
+.widget-media-lyrics {
+	padding: 2px 0;
+}
+
+.widget-media-lyric-inner {
+	padding: 0 8px;
+}
+
+.widget-media-lyric-line {
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.35;
+	text-align: center;
+	color: rgba(127, 127, 127, 0.9);
+	padding: 7px 0;
+}
+
+.widget-media-lyric-line-active {
+	color: #ffffff;
+}
+
+.widget-media-lyric-plain {
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.4;
+	text-align: center;
+	color: rgba(127, 127, 127, 1);
+}
+
+.widget-media-lyric-message {
+	font-size: 14px;
+	font-weight: 500;
+	text-align: center;
+	color: rgba(127, 127, 127, 0.9);
+}

@@ -1,30 +1,20 @@
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import { roundedRect } from '../../lib/draw.js';
+
 export const type = 'clock';
-export const label = 'Clock';
+export function label() { return _('Clock'); };
 export const stylesheet = 'widgets/clock/stylesheet.css';
 export const defaultSize = 'small';
 
 const CLOCK_RADIUS = 26;
 const TICK_INSET = 16;
 
-function roundedRectangle(cr, x, y, width, height, radius) {
-	const r = Math.min(radius, width / 2, height / 2);
 
-	cr.moveTo(x + r, y);
-	cr.lineTo(x + width - r, y);
-	cr.arc(x + width - r, y + r, r, -Math.PI / 2, 0);
-	cr.lineTo(x + width, y + height - r);
-	cr.arc(x + width - r, y + height - r, r, 0, Math.PI / 2);
-	cr.lineTo(x + r, y + height);
-	cr.arc(x + r, y + height - r, r, Math.PI / 2, Math.PI);
-	cr.lineTo(x, y + r);
-	cr.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
-	cr.closePath();
-};
 
 function colorFromHex(hex, fallback) {
 	const match = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
@@ -44,7 +34,9 @@ function colorFromHex(hex, fallback) {
 
 const AnalogClockFace = GObject.registerClass(
 	class AnalogClockFace extends St.DrawingArea {
-		_init(theme) {
+		_init(theme, animate = true) {
+			this._animate = animate;
+
 			super._init({
 				x_expand: true,
 				y_expand: true,
@@ -61,7 +53,10 @@ const AnalogClockFace = GObject.registerClass(
 					return GLib.SOURCE_REMOVE;
 				};
 
-				this.queue_repaint();
+				if (this._animate !== false) {
+					this.queue_repaint();
+				};
+
 				return GLib.SOURCE_CONTINUE;
 			});
 
@@ -96,7 +91,7 @@ const AnalogClockFace = GObject.registerClass(
 			const hands = this._dark ? [1, 1, 1] : [0.12, 0.11, 0.16];
 			const centerDot = this._dark ? [0, 0, 0, 0.95] : [1, 1, 1, 0.95];
 
-			roundedRectangle(cr, 0, 0, width, height, CLOCK_RADIUS);
+			roundedRect(cr, 0, 0, width, height, CLOCK_RADIUS);
 			cr.clip();
 			cr.setLineCap(1);
 
@@ -149,8 +144,8 @@ export function style(theme) {
   return `border-radius: ${CLOCK_RADIUS}px; padding: 0px;`;
 };
 
-export function render({body, theme}) {
-	const clock = new AnalogClockFace(theme);
+export function render({body, theme, animate = true}) {
+	const clock = new AnalogClockFace(theme, animate);
 
 	clock.set_x_expand(true);
 	clock.set_y_expand(true);

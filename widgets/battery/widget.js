@@ -1,3 +1,4 @@
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -5,33 +6,34 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import { warn } from '../../logger.js';
+import {
+	MAX_SLOTS,
+	MIN_GAUGE_SIZE,
+	SLOT_GAP,
+	FALLBACK_WIDGET_WIDTH,
+	FALLBACK_WIDGET_HEIGHT,
+	SLOT_SPACING,
+	HORIZONTAL_GAP,
+	TEXT_SLOT_LIMIT,
+	deviceKey,
+	fitName,
+	mergeDevices,
+	computeLayout,
+	layoutMetrics,
+	percentTextRatio,
+} from '../../lib/batteryDevices.js';
 
 export const type = 'battery';
-export const label = 'Battery';
+export function label() { return _('Battery'); };
 export const stylesheet = 'widgets/battery/stylesheet.css';
 export const defaultSize = 'medium';
 
-const MAX_GAUGE_SIZE = 320;
-const MIN_GAUGE_SIZE = 36;
-const SLOT_GAP = 12;
-const MAX_SLOTS = 8;
-const TEXT_SLOT_LIMIT = 4;
-const MIN_TEXT_GAUGE = 52;
-const WIDGET_PADDING = 30;
-const LAYOUT_MARGIN = 18;
-const FALLBACK_WIDGET_WIDTH = 454;
-const FALLBACK_WIDGET_HEIGHT = 190;
-const SLOT_SPACING = 6;
-const PERCENT_TEXT_RATIO = 0.4;
-const NAME_TEXT_RATIO = 0.2;
 const PERCENT_FONT_RATIO = 0.29;
 const NAME_FONT_RATIO = 0.15;
 const HORIZONTAL_PERCENT_RATIO = 0.27;
 const HORIZONTAL_NAME_RATIO = 0.15;
 const HORIZONTAL_TEXT_SAFETY = 1.15;
 const HORIZONTAL_CHAR_WIDTH = 0.64;
-const HORIZONTAL_GAP = 16;
-const MIN_TEXT_WIDTH = 56;
 const NAME_MIN_FONT = 10;
 
 const DEVICE_TYPE = {
@@ -53,27 +55,26 @@ const DEVICE_TYPE = {
 	OTHER_AUDIO: 21,
 };
 
-const DEVICE_FALLBACK_NAMES = {
-	[DEVICE_TYPE.BATTERY]: 'Battery',
-	[DEVICE_TYPE.UPS]: 'UPS',
-	[DEVICE_TYPE.MOUSE]: 'Mouse',
-	[DEVICE_TYPE.KEYBOARD]: 'Keyboard',
-	[DEVICE_TYPE.PDA]: 'PDA',
-	[DEVICE_TYPE.PHONE]: 'Phone',
-	[DEVICE_TYPE.MEDIA_PLAYER]: 'Media Player',
-	[DEVICE_TYPE.TABLET]: 'Tablet',
-	[DEVICE_TYPE.COMPUTER]: 'Computer',
-	[DEVICE_TYPE.GAMING_INPUT]: 'Gamepad',
-	[DEVICE_TYPE.PEN]: 'Stylus',
-	[DEVICE_TYPE.TOUCHPAD]: 'Touchpad',
-	[DEVICE_TYPE.HEADSET]: 'Headset',
-	[DEVICE_TYPE.SPEAKERS]: 'Speakers',
-	[DEVICE_TYPE.HEADPHONES]: 'Headphones',
-	[DEVICE_TYPE.OTHER_AUDIO]: 'Audio Device',
-};
-
 function fallbackNameForKind(kind) {
-	return DEVICE_FALLBACK_NAMES[kind] ?? 'Device';
+	switch (kind) {
+		case DEVICE_TYPE.BATTERY: return _('Battery');
+		case DEVICE_TYPE.UPS: return _('UPS');
+		case DEVICE_TYPE.MOUSE: return _('Mouse');
+		case DEVICE_TYPE.KEYBOARD: return _('Keyboard');
+		case DEVICE_TYPE.PDA: return _('PDA');
+		case DEVICE_TYPE.PHONE: return _('Phone');
+		case DEVICE_TYPE.MEDIA_PLAYER: return _('Media Player');
+		case DEVICE_TYPE.TABLET: return _('Tablet');
+		case DEVICE_TYPE.COMPUTER: return _('Computer');
+		case DEVICE_TYPE.GAMING_INPUT: return _('Gamepad');
+		case DEVICE_TYPE.PEN: return _('Stylus');
+		case DEVICE_TYPE.TOUCHPAD: return _('Touchpad');
+		case DEVICE_TYPE.HEADSET: return _('Headset');
+		case DEVICE_TYPE.SPEAKERS: return _('Speakers');
+		case DEVICE_TYPE.HEADPHONES: return _('Headphones');
+		case DEVICE_TYPE.OTHER_AUDIO: return _('Audio Device');
+		default: return _('Device');
+	};
 };
 
 function fallbackNameForBluetoothIcon(iconClass) {
@@ -83,31 +84,31 @@ function fallbackNameForBluetoothIcon(iconClass) {
 		return null;
 	};
 	if (name.includes('mouse')) {
-		return 'Mouse';
+		return _('Mouse');
 	};
 	if (name.includes('keyboard')) {
-		return 'Keyboard';
+		return _('Keyboard');
 	};
 	if (name.includes('tablet') || name.includes('pen')) {
-		return 'Tablet';
+		return _('Tablet');
 	};
 	if (name.includes('gaming') || name.includes('joystick') || name.includes('gamepad')) {
-		return 'Gamepad';
+		return _('Gamepad');
 	};
 	if (name.includes('headset')) {
-		return 'Headset';
+		return _('Headset');
 	};
 	if (name.includes('headphone')) {
-		return 'Headphones';
+		return _('Headphones');
 	};
 	if (name.includes('speaker') || name.includes('audio-card') || name.includes('audio')) {
-		return 'Speakers';
+		return _('Speakers');
 	};
 	if (name.includes('phone')) {
-		return 'Phone';
+		return _('Phone');
 	};
 	if (name.includes('computer')) {
-		return 'Computer';
+		return _('Computer');
 	};
 
 	return null;
@@ -128,9 +129,6 @@ function batteryColor(percentage) {
 	return [0.34, 0.89, 0.54];
 };
 
-function normalizeName(name) {
-	return String(name || '').trim().toLowerCase();
-};
 
 function bluezIconName(iconName) {
 	if (!iconName) {
@@ -289,6 +287,7 @@ async function readUPowerDevices() {
 				powerSupply: variantValue(props, 'PowerSupply', false),
 				iconName: variantValue(props, 'IconName', null),
 				nativePath: variantValue(props, 'NativePath', null),
+				path,
 			});
 		};
 
@@ -330,7 +329,7 @@ async function readBlueZDevices() {
 
 			devices.push({
 				source: 'bluez',
-				name: alias || fallbackNameForBluetoothIcon(iconClass) || 'Bluetooth Device',
+				name: alias || fallbackNameForBluetoothIcon(iconClass) || _('Bluetooth Device'),
 				percentage: Math.round(Math.max(0, Math.min(100, percentage))),
 				powerSupply: false,
 				iconName,
@@ -402,7 +401,7 @@ async function readGSConnectDevices() {
 
 			devices.push({
 				source: 'gsconnect',
-				name: name || 'Phone',
+				name: name || _('Phone'),
 				kind: DEVICE_TYPE.PHONE,
 				percentage: Math.round(Math.max(0, Math.min(100, battery.level))),
 				powerSupply: false,
@@ -418,32 +417,6 @@ async function readGSConnectDevices() {
 	};
 };
 
-function deviceKey(device) {
-	const path = String(device.nativePath || '');
-	if (path.startsWith('/org/bluez/')) {
-		return path;
-	};
-	if (path.startsWith('/org/gnome/Shell/Extensions/GSConnect/Device/')) {
-		return path;
-	};
-
-	return normalizeName(device.name);
-};
-
-function mergeDevices(devices) {
-	const merged = new Map();
-
-	for (const device of devices) {
-		const key = deviceKey(device);
-		const existing = merged.get(key);
-
-		if (!existing || (existing.source !== 'upower' && device.source === 'upower')) {
-			merged.set(key, device);
-		};
-	};
-
-	return [...merged.values()].sort((a, b) => Number(b.powerSupply) - Number(a.powerSupply) || a.name.localeCompare(b.name));
-};
 
 const DEVICES_CACHE_MS = 2000;
 const DBUS_REFRESH_MIN_MS = 750;
@@ -1032,116 +1005,6 @@ function trayFor(body) {
 	return body._batteryState;
 };
 
-function bestGrid(count, availWidth, availHeight, style) {
-	const maxCols = Math.max(1, Math.min(count, MAX_SLOTS));
-	let best = null;
-
-	for (let cols = 1; cols <= maxCols; cols++) {
-		const rows = Math.ceil(count / cols);
-		const cellWidth = (availWidth - (cols - 1) * SLOT_GAP) / cols;
-		const cellHeight = (availHeight - (rows - 1) * SLOT_GAP) / rows;
-
-		if (cellWidth <= 0 || cellHeight <= 0) {
-			continue;
-		};
-
-		let size;
-
-		if (style.horizontal) {
-			size = Math.min(cellHeight, (cellWidth - SLOT_SPACING) / (1 + (style.textRatio ?? 0)));
-		} else {
-			const denom = 1 + PERCENT_TEXT_RATIO + (style.showName ? NAME_TEXT_RATIO : 0);
-			const gaps = (style.showName ? 2 : 1) * SLOT_SPACING;
-
-			size = Math.min(cellWidth, (cellHeight - gaps) / denom);
-		};
-
-		if (!Number.isFinite(size) || size < MIN_GAUGE_SIZE) {
-			continue;
-		};
-
-		size = Math.min(size, MAX_GAUGE_SIZE);
-
-		if (!best || size > best.size) {
-			best = {cols, rows, size};
-		};
-	};
-
-	return best;
-};
-
-function bestLayout(count, availWidth, availHeight, showName, textRatio) {
-	let best = null;
-
-	for (const horizontal of [false, true]) {
-		const grid = bestGrid(count, availWidth, availHeight, {horizontal, showName, textRatio});
-
-		if (!grid || (showName && grid.size < MIN_TEXT_GAUGE)) {
-			continue;
-		};
-
-		const score = grid.size + (horizontal ? 1 : 0);
-
-		if (!best || score > best.score) {
-			best = {...grid, horizontal, showName, textRatio, score};
-		};
-	};
-
-	return best;
-};
-
-function fitName(name, limit) {
-	const value = String(name ?? '');
-
-	if (!Number.isFinite(limit) || value.length <= limit) {
-		return value;
-	};
-
-	if (limit <= 1) {
-		return value.slice(0, 1);
-	};
-
-	return `${value.slice(0, limit - 1)}\u2026`;
-};
-
-function singleDeviceLayout(availWidth, availHeight) {
-	const cap = Math.max(MIN_GAUGE_SIZE, availWidth - HORIZONTAL_GAP - MIN_TEXT_WIDTH);
-	const size = Math.max(MIN_GAUGE_SIZE, Math.min(availHeight, availWidth * 0.5, cap));
-	const textWidth = Math.max(MIN_TEXT_WIDTH, availWidth - size - HORIZONTAL_GAP);
-
-	return {
-		cols: 1,
-		rows: 1,
-		size,
-		horizontal: true,
-		showName: true,
-		textRatio: textWidth / size,
-		textWidth,
-		score: 1,
-	};
-};
-
-function computeLayout(count, availWidth, availHeight, textRatio) {
-	if (count === 1) {
-		return singleDeviceLayout(availWidth, availHeight);
-	};
-
-	if (count <= TEXT_SLOT_LIMIT) {
-		const named = bestLayout(count, availWidth, availHeight, true, textRatio);
-
-		if (named) {
-			return named;
-		};
-	};
-
-	const plain = bestLayout(count, availWidth, availHeight, false, textRatio);
-
-	if (plain) {
-		return plain;
-	};
-
-	return {cols: count, rows: 1, size: MIN_GAUGE_SIZE, horizontal: false, showName: false, textRatio, score: 0};
-};
 
 export function reconcile({body, widget, createLabel, theme, sizeForWidget, animate = true}) {
 	const state = trayFor(body);
@@ -1196,33 +1059,68 @@ export function reconcile({body, widget, createLabel, theme, sizeForWidget, anim
 			};
 		};
 
+		if (!state.emptyHint) {
+			state.emptyHint = createLabel(_('No batteries found'), 'widget-battery-empty', `color: ${theme.muted};`);
+			// The tray uses a fixed layout, so center the hint manually
+			// whenever the tray is (re)allocated.
+			state.emptyHintPlace = () => {
+				if (!state.emptyHint) {
+					return;
+				};
+
+				const [, , naturalWidth, naturalHeight] = state.emptyHint.get_preferred_size();
+
+				state.emptyHint.set_position(
+					Math.max(0, (state.tray.width - naturalWidth) / 2),
+					Math.max(0, (state.tray.height - naturalHeight) / 2));
+			};
+			state.emptyHintAllocId = state.tray.connect('notify::allocation', state.emptyHintPlace);
+			state.emptyHintPlace();
+			state.tray.add_child(state.emptyHint);
+		};
+
 		return;
 	};
 
-	const [width, height] = sizeForWidget ? sizeForWidget(widget) : [FALLBACK_WIDGET_WIDTH, FALLBACK_WIDGET_HEIGHT];
-	const availWidth = Math.max(MIN_GAUGE_SIZE, width - WIDGET_PADDING - LAYOUT_MARGIN * 2);
-	const availHeight = Math.max(MIN_GAUGE_SIZE, height - WIDGET_PADDING - LAYOUT_MARGIN * 2);
-	const textRatio = targets.reduce((max, device) => Math.max(max, horizontalTextRatio(device)), 0);
-	const layout = computeLayout(count, availWidth, availHeight, textRatio);
-	const {cols, rows: rowCount, size, horizontal} = layout;
+	if (state.emptyHint) {
+		if (state.emptyHintAllocId) {
+			state.tray.disconnect(state.emptyHintAllocId);
+			state.emptyHintAllocId = 0;
+		};
 
-	const cellWidth = (availWidth - (cols - 1) * SLOT_GAP) / cols;
-	const cellHeight = (availHeight - (rowCount - 1) * SLOT_GAP) / rowCount;
-	const pitchX = cellWidth + SLOT_GAP;
-	const pitchY = cellHeight + SLOT_GAP;
-	const trayWidth = width - WIDGET_PADDING;
-	const trayHeight = height - WIDGET_PADDING;
+		state.emptyHintPlace = null;
+		state.emptyHint.destroy();
+		state.emptyHint = null;
+	};
+
+	const [width, height] = sizeForWidget ? sizeForWidget(widget) : [FALLBACK_WIDGET_WIDTH, FALLBACK_WIDGET_HEIGHT];
+	const metrics = layoutMetrics(count);
+	const availWidth = Math.max(MIN_GAUGE_SIZE, width - metrics.padding - metrics.margin * 2);
+	const availHeight = Math.max(MIN_GAUGE_SIZE, height - metrics.padding - metrics.margin * 2);
+	const textRatio = count > TEXT_SLOT_LIMIT
+		? percentTextRatio()
+		: targets.reduce((max, device) => Math.max(max, horizontalTextRatio(device)), 0);
+	const layout = computeLayout(count, availWidth, availHeight, textRatio);
+	const {cols, rows: rowCount, size} = layout;
+	const gap = layout.gap ?? metrics.gap;
+
+	const cellWidth = (availWidth - (cols - 1) * gap) / cols;
+	const cellHeight = (availHeight - (rowCount - 1) * gap) / rowCount;
+	const pitchX = cellWidth + gap;
+	const pitchY = cellHeight + gap;
+	const trayWidth = width - metrics.padding;
+	const trayHeight = height - metrics.padding;
 
 	const cellCenter = index => {
 		const row = Math.floor(index / cols);
 		const column = index % cols;
 		const rowSlots = Math.min(cols, count - row * cols);
-		const rowBlockWidth = rowSlots * cellWidth + Math.max(0, rowSlots - 1) * SLOT_GAP;
-		const rowStartX = LAYOUT_MARGIN + (availWidth - rowBlockWidth) / 2;
+		const rowBlockWidth = rowSlots * cellWidth + Math.max(0, rowSlots - 1) * gap;
+		const rowStartX = metrics.margin + (availWidth - rowBlockWidth) / 2;
 
 		return [
 			rowStartX + column * pitchX + cellWidth / 2,
-			LAYOUT_MARGIN + row * pitchY + cellHeight / 2,
+			metrics.margin + row * pitchY + cellHeight / 2,
 		];
 	};
 

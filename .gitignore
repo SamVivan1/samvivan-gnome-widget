@@ -4,3 +4,5 @@ build/
 screenshots/
 __pycache__/
 *.pyc
+locale/
+schemas/gschemas.compiled

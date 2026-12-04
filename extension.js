@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension, gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -14,17 +14,37 @@ import * as BambuWidget from './widgets/bambu/widget.js';
 import * as BatteryWidget from './widgets/battery/widget.js';
 import * as CalendarWidget from './widgets/calendar/widget.js';
 import * as ClockWidget from './widgets/clock/widget.js';
+import * as MediaWidget from './widgets/media/widget.js';
 import * as PhotosWidget from './widgets/photos/widget.js';
 import * as WeatherWidget from './widgets/weather/widget.js';
 import { BambuData } from './lib/bambuData.js';
 import { CalendarData } from './lib/calendarData.js';
+import { MprisData } from './lib/mpris.js';
+import { Notifier } from './lib/notifier.js';
+import { bambuNotification } from './lib/bambuNotify.js';
+import {
+  clamp,
+  snap as gridSnap,
+  sizeForWidget as widgetSize,
+  widgetFractions as fractionsForWidget,
+  positionForFractions as positionFromWidgetFractions,
+  rectForWidget as widgetRect,
+  rectsOverlap as rectsOverlapWithGap,
+  stripTransientWidgetFields as cleanWidgetForSave,
+} from './lib/geometry.js';
+import { enabledProviders } from './lib/widgetPresence.js';
+import { WIDGET_TYPES, widgetLabels as catalogWidgetLabels } from './lib/widgetCatalog.js';
+import { hexToCssRgba } from './lib/color.js';
+import { backgroundGroup as getBackgroundGroup } from './lib/shellCompat.js';
 import { configureLogger, resetLogger, warn } from './logger.js';
 import { WorkspaceIntegration } from './workspaceIntegration.js';
 
 const EXTENSION_PATH = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
 const LAYOUT_KEY = 'layout-json';
+const DONATE_URL = 'https://ko-fi.com/samvivan';
 const GRID_DEFAULT = 20;
 const GAP_DEFAULT = 14;
+const MAX_OPEN_POSITION_CANDIDATES = 100000;
 let GRID_SIZE = GRID_DEFAULT;
 let WIDGET_GAP = GAP_DEFAULT;
 let SNAP_TO_GRID = true;
@@ -41,10 +61,14 @@ const WIDGET_MODULES = [
   WeatherWidget,
   PhotosWidget,
   BatteryWidget,
+  MediaWidget,
   BambuWidget,
 ];
 const WIDGETS = new Map(WIDGET_MODULES.map(widgetModule => [widgetModule.type, widgetModule]));
-const WIDGET_TYPES = WIDGET_MODULES.map(widgetModule => [widgetModule.type, widgetModule.label]);
+
+function widgetLabel(type) {
+	return catalogWidgetLabels(_)[type] ?? type;
+};
 const DEFAULT_WIDGETS = WIDGET_MODULES
   .filter(widgetModule => widgetModule.defaultInLayout !== false)
   .map(widgetModule => ({
@@ -134,60 +158,80 @@ function accentColor(settings) {
   return ACCENT_COLORS[accent] ?? ACCENT_COLORS.blue;
 };
 
+function bambuEventTitle(previous, event) {
+  switch (event.id) {
+    case 'printer-connected':
+      return _('Printer connected');
+    case 'printer-disconnected':
+      return _('Printer disconnected');
+    case 'print-started': {
+      const source = previous?.status ?? previous;
+      const wasPaused = String(source?.state ?? '').toUpperCase() === 'PAUSE';
+
+      return wasPaused ? _('Print resumed') : _('Print started');
+    };
+    case 'print-paused':
+      return _('Print paused');
+    case 'print-finished':
+      return _('Print finished');
+    case 'print-failed':
+      return _('Print failed');
+    default:
+      return event.title;
+  };
+};
+
+function bambuEventBody(status, event) {
+  const job = status?.job ?? {};
+  const name = job.file || _('Unknown file');
+
+  switch (event.id) {
+    case 'printer-connected':
+      return _('The printer is online.');
+    case 'printer-disconnected':
+      return _('The printer went offline — check the bridge and LAN mode.');
+    case 'print-failed':
+      return name;
+    default:
+      return name;
+  };
+};
+
 function darkStyleEnabled(settings) {
   return settings?.get_string('color-scheme') === 'prefer-dark';
 };
 
-function hexToRgba(hex, alpha) {
-  const value = String(hex || '').replace('#', '');
-  const normalized = value.length === 3
-    ? value.split('').map(part => part + part).join('')
-    : value;
-
-  if (normalized.length !== 6) {
-    return `rgba(53, 132, 228, ${alpha})`;
-  };
-
-  const red = parseInt(normalized.slice(0, 2), 16);
-  const green = parseInt(normalized.slice(2, 4), 16);
-  const blue = parseInt(normalized.slice(4, 6), 16);
-
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-};
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-};
 
 function snap(value) {
-  return SNAP_TO_GRID ? Math.round(value / GRID_SIZE) * GRID_SIZE : Math.round(value);
+  return gridSnap(value, {gridSize: GRID_SIZE, snapToGrid: SNAP_TO_GRID});
 };
 
 function sizeForWidget(widget) {
-  const [defaultWidth, defaultHeight] = WIDGET_SIZES[widget.size] ?? WIDGET_SIZES.small;
+  return widgetSize(widget, WIDGET_SIZES);
+};
 
-  return [
-    Number.isFinite(widget.width) ? widget.width : defaultWidth,
-    Number.isFinite(widget.height) ? widget.height : defaultHeight,
-  ];
+function widgetFractions(widget, monitor) {
+  return fractionsForWidget(widget, monitor, {
+    gap: WIDGET_GAP,
+    panelHeight: Main.panel?.height ?? 0,
+    sizes: WIDGET_SIZES,
+  });
+};
+
+function positionForFractions(widget, monitor) {
+  return positionFromWidgetFractions(widget, monitor, {
+    gap: WIDGET_GAP,
+    panelHeight: Main.panel?.height ?? 0,
+    sizes: WIDGET_SIZES,
+  });
 };
 
 function rectForWidget(widget) {
-  const [width, height] = sizeForWidget(widget);
-
-  return {
-    x: widget.x,
-    y: widget.y,
-    width,
-    height,
-  };
+  return widgetRect(widget, WIDGET_SIZES);
 };
 
 function rectsOverlap(a, b) {
-  return a.x < b.x + b.width + WIDGET_GAP &&
-    a.x + a.width + WIDGET_GAP > b.x &&
-    a.y < b.y + b.height + WIDGET_GAP &&
-    a.y + a.height + WIDGET_GAP > b.y;
+  return rectsOverlapWithGap(a, b, WIDGET_GAP);
 };
 
 function raiseActor(actor) {
@@ -228,6 +272,7 @@ class WidgetController {
     this._batteryRefreshId = 0;
     this._lastBatteryRefreshAt = 0;
     this._batterySignature = undefined;
+    this._batteryWatching = false;
     this._calendarSignature = undefined;
     this._calendarData = null;
     this._calendarUnsubscribe = null;
@@ -298,10 +343,41 @@ class WidgetController {
     connect('bambu-endpoint-url', () => this._reconfigureBambu());
     connect('bambu-token', () => this._reconfigureBambu());
     connect('bambu-refresh', () => this._reconfigureBambu());
+    connect('bambu-offline-fun', () => this._refreshBambuViews(true));
+    connect('bambu-offline-always', () => this._refreshBambuViews(true));
+    connect('bambu-face-online', () => this._refreshBambuViews(true));
+    connect('bambu-offline-color', () => this._refreshBambuViews(true));
+    connect('bambu-offline-caption', () => this._refreshBambuViews(true));
+    connect('bambu-hot-temp', () => this._refreshBambuViews(true));
+    connect('bambu-low-battery', () => this._refreshBambuViews(true));
+    connect('bambu-high-load', () => this._refreshBambuViews(true));
+    connect('bambu-high-ram', () => this._refreshBambuViews(true));
+    connect('dev-mode', () => this._refreshBambuViews(true));
+    connect('bambu-dev-mood', () => this._refreshBambuViews(true));
+    connect('bambu-dev-cycle', () => this._refreshBambuViews(true));
   };
 
   _reconfigureBambu() {
     this._bambuData?.reconfigure();
+  };
+
+  _activeProviders() {
+    return enabledProviders(this._widgets, {
+      hideAll: this._layoutSettings?.get_boolean('hide-all') ?? false,
+    });
+  };
+
+  _syncDataProviders() {
+    const active = this._activeProviders();
+
+    this._bambuData?.setEnabled(active.bambu);
+    this._mprisData?.setEnabled(active.media);
+    this._calendarData?.setEnabled(active.calendar);
+    this._syncBatteryWatch(active.battery);
+
+    if (active.weather) {
+      this._refreshWeather(false);
+    };
   };
 
   _applyCalendarSources() {
@@ -322,6 +398,7 @@ class WidgetController {
 
   _onGlobalChanged() {
     this._applyGlobalSettings();
+    this._anchorWidgets();
     this._resolveLayout(null, false, true);
   };
 
@@ -352,15 +429,22 @@ class WidgetController {
     this._calendarData = new CalendarData(EXTENSION_PATH);
     this._calendarUnsubscribe = this._calendarData.subscribe(() => this._refreshCalendarViews(true));
     this._applyCalendarSources();
-    this._calendarData.start();
 
     this._bambuData = new BambuData(this._layoutSettings);
+    this._bambuRenderKey = null;
     this._bambuUnsubscribe = this._bambuData.subscribe(() => this._refreshBambuViews());
+    this._bambuNotifier = new Notifier('Desktop Widget', 'printer-symbolic');
+    this._bambuLastStatus = null;
+
+    this._mprisData = new MprisData();
+    this._mprisRenderKey = null;
+    this._mprisUnsubscribe = this._mprisData.subscribe(() => this._refreshMediaViews());
 
     this._createLayer();
     this._rebuildWidgets();
+    this._calendarData.start();
     this._bambuData.start();
-    this._refreshWeather(true);
+    this._mprisData.start();
     this._workspaceIntegration.enable(this._layer);
 
     global.stage.connectObject(
@@ -381,11 +465,15 @@ class WidgetController {
       this._refreshWeatherViews();
     }, this);
 
-    this._watchBatteryChanges();
     BatteryWidget.setBatterySignatureListener?.(signature => this._applyBatterySignature(signature));
 
     Main.layoutManager.connectObject(
       'monitors-changed', () => this._syncLayerGeometry(),
+      this
+    );
+
+    St.Settings.get().connectObject(
+      'notify::enable-animations', () => this._refreshBambuViews(true),
       this
     );
 
@@ -412,18 +500,11 @@ class WidgetController {
 
     global.stage.disconnectObject(this);
     Main.layoutManager.disconnectObject(this);
+    St.Settings.get().disconnectObject(this);
     this._interfaceSettings.disconnectObject(this);
     this._weatherSettings.disconnectObject(this);
 
-    for (const id of this._dbusSignalIds) {
-      Gio.DBus.system.signal_unsubscribe(id);
-    };
-    for (const id of this._sessionSignalIds) {
-      Gio.DBus.session.signal_unsubscribe(id);
-    };
-
-    this._dbusSignalIds = [];
-    this._sessionSignalIds = [];
+    this._unwatchBatteryChanges();
 
     this._calendarUnsubscribe?.();
     this._calendarUnsubscribe = null;
@@ -434,6 +515,14 @@ class WidgetController {
     this._bambuUnsubscribe = null;
     this._bambuData?.stop();
     this._bambuData = null;
+
+    this._bambuNotifier?.clear();
+    this._bambuNotifier = null;
+
+    this._mprisUnsubscribe?.();
+    this._mprisUnsubscribe = null;
+    this._mprisData?.stop();
+    this._mprisData = null;
 
     this._cancelActiveDrag();
 
@@ -455,21 +544,41 @@ class WidgetController {
   };
 
   _parseWidgets(serialized) {
-    const parsed = JSON.parse(serialized);
-    if (!Array.isArray(parsed.widgets)) {
+    let parsed = null;
+
+    try {
+      parsed = JSON.parse(serialized);
+    } catch (error) {
+      warn('layout', `Ignoring corrupt widget layout, restoring defaults: ${error.message}`);
+    };
+
+    if (!parsed || !Array.isArray(parsed.widgets)) {
       return cloneDefaultWidgets();
     };
 
+    const seenIds = new Set();
+
     return parsed.widgets
       .filter(widget => widget.id && widget.type)
-      .filter(widget => WIDGET_TYPES.some(([type]) => type === widget.type))
+      .filter(widget => WIDGET_TYPES.includes(widget.type))
+      .filter(widget => {
+        const id = String(widget.id);
+
+        if (seenIds.has(id)) {
+          return false;
+        };
+
+        seenIds.add(id);
+
+        return true;
+      })
       .map(widget => {
         const size = WIDGET_SIZES[widget.size] ? widget.size : 'small';
         const [defaultWidth, defaultHeight] = WIDGET_SIZES[size];
         const savedWidth = Number.isFinite(widget.width) ? widget.width : defaultWidth;
         const savedHeight = Number.isFinite(widget.height) ? widget.height : defaultHeight;
 
-        return {
+        const parsed = {
           id: String(widget.id),
           type: String(widget.type),
           size,
@@ -480,6 +589,27 @@ class WidgetController {
           hidden: widget.hidden === true,
           data: widget.data && typeof widget.data === 'object' ? widget.data : {},
         };
+
+        if (Number.isFinite(widget.fx) && Number.isFinite(widget.fy)) {
+          parsed.fx = clamp(widget.fx, 0, 1);
+          parsed.fy = clamp(widget.fy, 0, 1);
+        };
+
+        const monitor = this._monitor();
+
+        if (monitor) {
+          if (!Number.isFinite(parsed.fx) || !Number.isFinite(parsed.fy)) {
+            const fractions = widgetFractions(parsed, monitor);
+            parsed.fx = fractions.fx;
+            parsed.fy = fractions.fy;
+          };
+
+          const position = positionForFractions(parsed, monitor);
+          parsed.x = position.x;
+          parsed.y = position.y;
+        };
+
+        return parsed;
       });
   };
 
@@ -490,7 +620,18 @@ class WidgetController {
   };
 
   _saveWidgets() {
-    const serialized = JSON.stringify({widgets: this._widgets});
+    const monitor = this._monitor();
+
+    if (monitor) {
+      for (const widget of this._widgets) {
+        const fractions = widgetFractions(widget, monitor);
+
+        widget.fx = fractions.fx;
+        widget.fy = fractions.fy;
+      };
+    };
+
+    const serialized = JSON.stringify({widgets: this._widgets.map(cleanWidgetForSave)});
 
     this._lastLayoutJson = serialized;
     this._layoutSettings.set_string(LAYOUT_KEY, serialized);
@@ -513,7 +654,7 @@ class WidgetController {
   };
 
   _createLayer() {
-    const backgroundGroup = Main.layoutManager._backgroundGroup;
+    const backgroundGroup = getBackgroundGroup();
 
     if (!backgroundGroup) {
       warn('background-group-missing', 'Could not find GNOME Shell background group');
@@ -535,6 +676,21 @@ class WidgetController {
     this._workspaceIntegration.setSource(this._layer);
   };
 
+  _anchorWidgets() {
+    const monitor = this._monitor();
+
+    if (!monitor) {
+      return;
+    };
+
+    for (const widget of this._widgets) {
+      const position = positionForFractions(widget, monitor);
+
+      widget.x = position.x;
+      widget.y = position.y;
+    };
+  };
+
   _syncLayerGeometry() {
     const monitor = this._monitor();
 
@@ -545,7 +701,8 @@ class WidgetController {
     this._layer.set_position(monitor.x, monitor.y);
     this._layer.set_size(monitor.width, monitor.height);
     raiseActor(this._layer);
-    this._resolveLayout(null, false, true);
+    this._anchorWidgets();
+    this._resolveLayout(null, false, false);
 
     this._workspaceIntegration.queueSync();
   };
@@ -581,7 +738,7 @@ class WidgetController {
   _editBorderStyle() {
     const accent = this._gnomeTheme().accent;
 
-    return `border: 2px solid ${accent}; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 20px ${hexToRgba(accent, 0.55)};`;
+    return `border: 2px solid ${accent}; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 20px ${hexToCssRgba(accent, 0.55)};`;
   };
 
   _styleForWidget(widget) {
@@ -668,13 +825,62 @@ class WidgetController {
     };
   };
 
-  _refreshBambuViews() {
+  _refreshBambuViews(force = false) {
     if (this._editMode || this._dragging) {
       return;
     };
 
+    const key = this._bambuData?.renderKey?.() ?? null;
+
+    if (!force && key !== null && key === this._bambuRenderKey) {
+      return;
+    };
+
+    this._bambuRenderKey = key;
+
+    this._notifyBambuEvents();
+
     for (const view of this._views.values()) {
       if (view.widget.type === 'bambu') {
+        this._fillWidgetBody(view.widget, view.body);
+      };
+    };
+  };
+
+  _notifyBambuEvents() {
+    const status = this._bambuData?.status ?? null;
+    const previous = this._bambuLastStatus;
+
+    this._bambuLastStatus = status;
+
+    if (!this._layoutSettings.get_boolean('bambu-notify')) {
+      return;
+    };
+
+    const event = bambuNotification(previous, status);
+
+    if (!event) {
+      return;
+    };
+
+    this._bambuNotifier.show(bambuEventTitle(previous, event), bambuEventBody(this._bambuData?.status ?? null, event));
+  };
+
+  _refreshMediaViews(force = false) {
+    if (this._editMode || this._dragging) {
+      return;
+    };
+
+    const key = this._mprisData?.renderKey?.() ?? null;
+
+    if (!force && key !== null && key === this._mprisRenderKey) {
+      return;
+    };
+
+    this._mprisRenderKey = key;
+
+    for (const view of this._views.values()) {
+      if (view.widget.type === 'media') {
         this._fillWidgetBody(view.widget, view.body);
       };
     };
@@ -722,7 +928,7 @@ class WidgetController {
   };
 
   _scheduleBatteryRefresh() {
-    if (this._batteryRefreshId) {
+    if (!this._batteryWatching || this._batteryRefreshId) {
       return;
     };
 
@@ -737,7 +943,47 @@ class WidgetController {
     });
   };
 
+  _syncBatteryWatch(enabled) {
+    if (!enabled) {
+      this._unwatchBatteryChanges();
+      return;
+    };
+
+    if (this._batteryWatching) {
+      return;
+    };
+
+    this._watchBatteryChanges();
+    this._scheduleBatteryRefresh();
+  };
+
+  _unwatchBatteryChanges() {
+    this._batteryWatching = false;
+
+    for (const id of this._dbusSignalIds) {
+      Gio.DBus.system.signal_unsubscribe(id);
+    };
+
+    for (const id of this._sessionSignalIds) {
+      Gio.DBus.session.signal_unsubscribe(id);
+    };
+
+    this._dbusSignalIds = [];
+    this._sessionSignalIds = [];
+
+    if (this._batteryRefreshId) {
+      GLib.source_remove(this._batteryRefreshId);
+      this._batteryRefreshId = 0;
+    };
+  };
+
   _watchBatteryChanges() {
+    if (this._batteryWatching) {
+      return;
+    };
+
+    this._batteryWatching = true;
+
     const refresh = () => this._scheduleBatteryRefresh();
     const refreshBlueZ = (_connection, _sender, _objectPath, _interfaceName, _signalName, parameters) => {
       const [changedInterface] = parameters.deep_unpack();
@@ -780,13 +1026,13 @@ class WidgetController {
   };
 
   _createIndicator() {
-    this._indicator = new PanelMenu.Button(0.0, 'Desktop Widgets');
+    this._indicator = new PanelMenu.Button(0.0, _('Desktop Widgets'));
     this._indicator.add_child(new St.Icon({
       icon_name: 'view-grid-symbolic',
       style_class: 'widget-panel-icon',
     }));
 
-    this._editItem = new PopupMenu.PopupSwitchMenuItem('Edit Widgets', this._editMode);
+    this._editItem = new PopupMenu.PopupSwitchMenuItem(_('Edit Widgets'), this._editMode);
     this._editItem.connectObject('toggled', (_item, state) => {
       if (this._syncingMenu) {
         return;
@@ -796,7 +1042,7 @@ class WidgetController {
     }, this);
     this._indicator.menu.addMenuItem(this._editItem);
 
-    this._hideItem = new PopupMenu.PopupSwitchMenuItem('Hide All Widgets', this._layoutSettings.get_boolean('hide-all'));
+    this._hideItem = new PopupMenu.PopupSwitchMenuItem(_('Hide All Widgets'), this._layoutSettings.get_boolean('hide-all'));
     this._hideItem.connectObject('toggled', (_item, state) => {
       if (this._syncingMenu) {
         return;
@@ -808,15 +1054,15 @@ class WidgetController {
 
     this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-    for (const [type, label] of WIDGET_TYPES) {
-      const item = new PopupMenu.PopupMenuItem(`Add ${label}`);
+    for (const type of WIDGET_TYPES) {
+      const item = new PopupMenu.PopupMenuItem(_('Add %s').format(widgetLabel(type)));
       item.connectObject('activate', () => this.addWidget(type), this);
       this._indicator.menu.addMenuItem(item);
     };
 
     this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-    const resetItem = new PopupMenu.PopupMenuItem('Reset Default Widgets');
+    const resetItem = new PopupMenu.PopupMenuItem(_('Reset Default Widgets'));
     resetItem.connectObject('activate', () => {
       this._widgets = cloneDefaultWidgets();
       this._saveWidgets();
@@ -824,6 +1070,16 @@ class WidgetController {
     }, this);
 
     this._indicator.menu.addMenuItem(resetItem);
+
+    const donateItem = new PopupMenu.PopupMenuItem(_('Donate'));
+    donateItem.connectObject('activate', () => {
+      try {
+        Gio.AppInfo.launch_default_for_uri(DONATE_URL, null);
+      } catch (error) {
+        warn('donate', `could not open donate page: ${error.message}`);
+      };
+    }, this);
+    this._indicator.menu.addMenuItem(donateItem);
     Main.panel.addToStatusArea(this._extension.uuid, this._indicator);
   };
 
@@ -887,6 +1143,8 @@ class WidgetController {
         view.removeButton.visible = shouldShow && this._editMode;
       };
     };
+
+    this._syncDataProviders();
   };
 
   addWidget(type) {
@@ -900,7 +1158,7 @@ class WidgetController {
     const size = WIDGET_SIZES[widgetModule.defaultSize] ? widgetModule.defaultSize : 'small';
 
     const widget = {
-      id: `${type}-${Date.now()}`,
+      id: `${type}-${Date.now()}-${Math.floor(Math.random() * 1000000)}`,
       type,
       size,
       x: snap(32 + (index % 4) * 240),
@@ -925,6 +1183,8 @@ class WidgetController {
     if (!hideAll && !widget.hidden) {
       this._createWidget(widget);
     };
+
+    this._syncDataProviders();
   };
 
   removeWidget(id) {
@@ -934,6 +1194,7 @@ class WidgetController {
     this._saveWidgets();
 
     if (!view) {
+      this._syncDataProviders();
       return;
     };
 
@@ -942,6 +1203,7 @@ class WidgetController {
     view.actor.disconnectObject(this);
     view.actor.destroy();
     this._views.delete(id);
+    this._syncDataProviders();
   };
 
   _rebuildWidgets() {
@@ -964,6 +1226,8 @@ class WidgetController {
 
       this._createWidget(widget);
     };
+
+    this._syncDataProviders();
   };
 
   _refreshWidgets() {
@@ -971,10 +1235,24 @@ class WidgetController {
       return;
     };
 
-    this._refreshWeather(false);
-    this._refreshCalendarViews();
-    this._refreshBatteryViews();
-    this._refreshBambuViews();
+    const active = this._activeProviders();
+
+    if (active.weather) {
+      this._refreshWeather(false);
+    };
+
+    if (active.calendar) {
+      this._refreshCalendarViews();
+    };
+
+    if (active.battery) {
+      this._refreshBatteryViews();
+    };
+
+    if (active.bambu) {
+      this._refreshBambuViews();
+    };
+
     this._pruneStaleViews();
   };
 
@@ -1087,7 +1365,7 @@ class WidgetController {
 
     const button = this._removeButtonPosition(widget, view);
 
-    if (animate) {
+    if (animate && this._animationsEnabled()) {
       view.removeButton.ease({
         x: button.x,
         y: button.y,
@@ -1113,7 +1391,7 @@ class WidgetController {
       reactive: true,
       can_focus: true,
       track_hover: true,
-      accessible_name: 'Remove widget',
+      accessible_name: _('Remove widget'),
     });
 
     this._layer.add_child(removeButton);
@@ -1184,9 +1462,11 @@ class WidgetController {
   };
 
   _pickedActorIsOnDesktop(actor) {
-    const backgroundGroup = Main.layoutManager._backgroundGroup;
+    const backgroundGroup = getBackgroundGroup();
 
-    return this._actorIsDescendantOf(actor, this._layer) || this._actorIsDescendantOf(actor, backgroundGroup);
+    return this._actorIsDescendantOf(actor, this._layer) || (backgroundGroup
+      ? this._actorIsDescendantOf(actor, backgroundGroup)
+      : false);
   };
 
   _handleAppClickEvent(event) {
@@ -1342,7 +1622,7 @@ class WidgetController {
 
     if (!widgetModule?.render && !widgetModule?.reconcile) {
       body.destroy_all_children();
-      body.add_child(this._label('Unknown widget', 'widget-text'));
+      body.add_child(this._label(_('Unknown widget'), 'widget-text'));
       return;
     };
 
@@ -1354,6 +1634,7 @@ class WidgetController {
       weatherLocation: this._weatherLocation,
       calendar: this._calendarData,
       bambu: this._bambuData,
+      media: this._mprisData,
       createLabel: this._label.bind(this),
       sizeForWidget,
       settings: this._layoutSettings,
@@ -1425,7 +1706,7 @@ class WidgetController {
       return;
     };
 
-    if (!animate) {
+    if (!animate || !this._animationsEnabled()) {
       view.actor.set_position(widget.x, widget.y);
       view.actor.set_size(widget.width, widget.height);
       this._syncEditControls(widget);
@@ -1467,8 +1748,18 @@ class WidgetController {
     const originY = clamp(snap(widget.y), minY, maxY);
     const candidates = [];
 
-    for (let y = minY; y <= maxY; y += GRID_SIZE) {
-      for (let x = minX; x <= maxX; x += GRID_SIZE) {
+    // A 1px grid on a large monitor yields over a million candidates and
+    // freezes the compositor while they are built and sorted. Coarsen the
+    // search stride (final coordinates still snap to GRID_SIZE) so the
+    // candidate list stays bounded.
+    let stride = GRID_SIZE;
+
+    while (((maxX - minX) / stride + 1) * ((maxY - minY) / stride + 1) > MAX_OPEN_POSITION_CANDIDATES) {
+      stride *= 2;
+    };
+
+    for (let y = minY; y <= maxY; y += stride) {
+      for (let x = minX; x <= maxX; x += stride) {
         const snappedX = clamp(snap(x), minX, maxX);
         const snappedY = clamp(snap(y), minY, maxY);
         const distance = Math.abs(snappedX - originX) + Math.abs(snappedY - originY);
