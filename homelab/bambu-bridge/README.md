@@ -66,6 +66,30 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8083/status | jq
 | ------ | --------- | ------------ | ------------------------------------ |
 | GET    | `/health` | Bearer token | Liveness + MQTT connection state     |
 | `GET`  | `/status` | Bearer token | Normalized printer + job status JSON |
+| `GET`  | `/camera/frame` | Bearer token | Latest camera JPEG (see below) |
+| `GET`  | `/timelapse` | Bearer token | Recorded print jobs |
+| `GET`  | `/timelapse/{key}/video` | Bearer token | Rendered MP4 of one job |
+
+### Camera and timelapse
+
+The camera is opened only while the printer prints (PREPARE/RUNNING/PAUSE) or
+while someone polls `/camera/frame` (each call keeps it open 30 s more). Without
+either, the connection is closed and the last frame is dropped.
+
+- `/camera/frame`: `200 image/jpeg` with `X-Captured-At: <epoch seconds>` and
+  `Cache-Control: no-store`; `202 {"ok": true, "warming": true}` until the first
+  frame arrives (about 3 s on an A1 mini).
+- `/status` gains `"camera": {"active": bool, "last_frame_at": float|null}`.
+- While printing, one JPEG per new layer is saved under `data/timelapse/<key>/`
+  (`key` = `YYYYMMDDTHHMMSS_<file>`, UTC start). When the job ends (FINISH,
+  FAILED, or IDLE after printing) a closing frame is added and ffmpeg
+  (`nice 19`, one thread, H.264 CRF 28, max 1280 px wide, 30 fps) renders
+  `<key>.mp4`; the frames are then deleted.
+- `/timelapse` returns `{"ok": true, "jobs": [{key, file, started_at, ended_at,
+  result, frames, video_ready}]}`, newest first.
+- Retention: videos 7 days, unrendered frame folders 2 days.
+
+Tests: `docker run --rm -v "$PWD":/app -w /app bambu-bridge:latest sh -c "pip install -q -r requirements-dev.txt && python -m pytest -q"`
 
 Auth header: `Authorization: Bearer <API_TOKEN>`.
 

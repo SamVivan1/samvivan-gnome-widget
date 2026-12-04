@@ -34,6 +34,8 @@ _STATE_LABELS = {
     "UNKNOWN": "UNKNOWN",
 }
 
+_ACTIVE_STATES = {"PREPARE", "RUNNING", "PAUSE"}
+
 _SPEED_LABELS = {0: "Silent", 1: "Standard", 2: "Sport", 3: "Ludicrous"}
 
 
@@ -54,12 +56,16 @@ class BambuClient:
     """Owns the MQTT connection and a cached status snapshot."""
 
     def __init__(self, printer_ip: str, access_code: str, serial: str,
-                 poll_seconds: float = 1.0, mock: bool = False) -> None:
+                 poll_seconds: float = 1.0, mock: bool = False,
+                 camera=None, recorder=None) -> None:
         self._ip = printer_ip
         self._access_code = access_code
         self._serial = serial
         self._poll_seconds = max(0.5, float(poll_seconds))
         self._mock = mock
+        self._camera = camera
+        self._recorder = recorder
+        self._last_cleanup = 0.0
 
         self._printer: bl.Printer | None = None
         self._lock = threading.Lock()
@@ -118,7 +124,26 @@ class BambuClient:
                 self._connected = False
                 self._last_error = f"{type(error).__name__}: {error}"
                 _LOGGER.warning("status poll failed: %s", self._last_error)
+            self._after_poll()
             self._stop.wait(self._poll_seconds)
+
+    def _after_poll(self) -> None:
+        """Feed the camera and timelapse recorder; never breaks the status loop."""
+        try:
+            with self._lock:
+                job = dict(self._snapshot.get("job") or {})
+            state = str(job.get("state") or "").upper()
+            if self._camera is not None:
+                self._camera.set_printing(self._connected and state in _ACTIVE_STATES)
+                self._camera.tick()
+            # A dropped MQTT link is not the end of a print: keep the job open.
+            if self._recorder is not None and self._connected:
+                self._recorder.on_status(state, str(job.get("file") or ""), job.get("layer"), None)
+                if time.time() - self._last_cleanup > 3600:
+                    self._last_cleanup = time.time()
+                    self._recorder.cleanup()
+        except Exception as error:  # noqa: BLE001
+            _LOGGER.warning("camera/timelapse update failed: %s", error)
 
     def _ensure_printer(self) -> bool:
         if self._printer is None:

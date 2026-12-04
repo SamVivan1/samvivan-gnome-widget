@@ -12,6 +12,9 @@ services:
       - bambu-net
     volumes:
       - bambu-data:/app/data
+    # The host runs many services: cap the camera and the ffmpeg render.
+    mem_limit: 512m
+    cpus: "1.0"
     # The container reaches the printer over the LAN through NAT on this
     # bridge network. Uncomment only if your printer must be reached
     # through the host network namespace (this disables ``ports``).
