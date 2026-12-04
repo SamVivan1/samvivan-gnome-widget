@@ -32,7 +32,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from bambu_client import BambuClient
+from bambu_client import BambuClient, PrintOptions
 from camera import BambuCameraSource, CameraManager, MockCameraSource
 from control import ACTIONS, MAX_PRINT_BYTES, ControlError, check_power_off, sanitize_print_name
 from power import HomeAssistantPower
@@ -243,6 +243,10 @@ async def print_endpoint(
     plate: int = Query(1),
     use_ams: bool = Query(False),
     ams_slot: int | None = Query(None),
+    bed_leveling: bool = Query(True),
+    flow_cali: bool = Query(False),
+    vibration_cali: bool = Query(False),
+    timelapse: bool = Query(False),
     _: None = Depends(require_token),
     __: None = Depends(require_control),
 ):
@@ -262,7 +266,13 @@ async def print_endpoint(
         data = b"".join(chunks)
         if not data.startswith(b"PK"):
             raise ControlError(400, "not a .3mf (zip) file")
-        client.start_print_file(data, name, plate=plate, use_ams=use_ams, ams_slot=ams_slot)
+        options = PrintOptions(
+            bed_leveling=bed_leveling,
+            flow_cali=flow_cali,
+            vibration_cali=vibration_cali,
+            timelapse=timelapse,
+        )
+        client.start_print_file(data, name, plate=plate, use_ams=use_ams, ams_slot=ams_slot, options=options)
     except ControlError as error:
         return _control_error(error)
     return {"ok": True, "file": name, "plate": plate}

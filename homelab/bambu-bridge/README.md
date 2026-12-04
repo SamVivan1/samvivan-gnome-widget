@@ -70,7 +70,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8083/status | jq
 | `GET`  | `/timelapse` | Bearer token | Recorded print jobs |
 | `GET`  | `/timelapse/{key}/video` | Bearer token | Rendered MP4 of one job |
 | `POST` | `/control/{action}` | Bearer token + `BAMBU_CONTROL=1` | `pause`, `resume`, `stop`, `light_on`, `light_off` |
-| `POST` | `/print?filename=&plate=1&use_ams=false&ams_slot=` | Bearer token + `BAMBU_CONTROL=1` | Body: sliced `.gcode.3mf`; uploads over FTPS and starts it |
+| `POST` | `/print?filename=&plate=1&use_ams=false&ams_slot=&bed_leveling=true&flow_cali=false&vibration_cali=false&timelapse=false` | Bearer token + `BAMBU_CONTROL=1` | Body: sliced `.gcode.3mf`; uploads over FTPS and starts it |
 | `GET`  | `/power` | Bearer token | Home Assistant plug state |
 | `POST` | `/power/{on\|off}` | Bearer token + `BAMBU_CONTROL=1` | Switch the printer plug |
 
@@ -91,6 +91,10 @@ third-party print commands with HMS `0500-0500-0001-0007`.
   as `<stem>.gcode.3mf`; the printer reports that stem as the job name, which
   the ProtoPrime app uses to match the job to an order part. External spool by
   default (`use_ams=false`, mapping `[-1]`); pass `use_ams=true&ams_slot=N` for AMS.
+  The bridge sends the MQTT `print.project_file` command itself (bambulabs_api
+  would force vibration calibration on). Only bed leveling runs by default:
+  `bed_leveling=true`, `flow_cali=false`, `vibration_cali=false`, `timelapse=false`
+  (`layer_inspect` is always false). Set a flag to `true` to run that calibration.
   Response: `{"ok": true, "file": "<name>", "plate": 1}`.
 - Power: set `HA_URL`, `HA_TOKEN` (long-lived token) and `HA_PRINTER_SWITCH`
   (e.g. `switch.printer_plug`). `/power/off` is refused while the printer is

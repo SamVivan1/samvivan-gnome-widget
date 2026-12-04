@@ -207,6 +207,50 @@ def test_print_upload(tmp_path, monkeypatch):
         assert job["file"] == "Bracket kiri.gcode.3mf"
 
 
+def test_print_defaults_only_bed_leveling(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    with TestClient(module.app) as client:
+        assert wait_state(client, "RUNNING")
+        client.post("/control/stop", headers=AUTH)
+        started = client.post("/print?filename=Bracket kiri.gcode.3mf&plate=2", headers=AUTH, content=three_mf())
+        assert started.status_code == 200, started.text
+        payload = module.client.last_print_payload
+        assert payload["print"] == {
+            "command": "project_file",
+            "param": "Metadata/plate_2.gcode",
+            "file": "Bracket kiri.gcode.3mf",
+            "url": "ftp:///Bracket kiri.gcode.3mf",
+            "subtask_name": "Bracket kiri",
+            "bed_leveling": True,
+            "bed_type": "textured_plate",
+            "flow_cali": False,
+            "vibration_cali": False,
+            "timelapse": False,
+            "layer_inspect": False,
+            "sequence_id": "10000000",
+            "use_ams": False,
+            "ams_mapping": [-1],
+            "skip_objects": None,
+        }
+
+
+def test_print_options_override(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    with TestClient(module.app) as client:
+        assert wait_state(client, "RUNNING")
+        client.post("/control/stop", headers=AUTH)
+        query = "filename=a.gcode.3mf&bed_leveling=false&flow_cali=true&vibration_cali=true&timelapse=true&use_ams=true&ams_slot=2"
+        started = client.post(f"/print?{query}", headers=AUTH, content=three_mf())
+        assert started.status_code == 200, started.text
+        command = module.client.last_print_payload["print"]
+        assert command["bed_leveling"] is False
+        assert command["flow_cali"] is True
+        assert command["vibration_cali"] is True
+        assert command["timelapse"] is True
+        assert command["use_ams"] is True
+        assert command["ams_mapping"] == [2]
+
+
 def test_power_endpoints(tmp_path, monkeypatch, fake_ha):
     module = make_app(tmp_path, monkeypatch, control=True, ha_url=fake_ha)
     with TestClient(module.app) as client:
