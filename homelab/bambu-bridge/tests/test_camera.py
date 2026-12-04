@@ -92,3 +92,11 @@ def test_reopen_does_not_double_open():
     cam.touch_viewer()
     cam.touch_viewer()
     assert src.opened == 1
+
+
+def test_frame_is_bytes_when_source_gives_bytearray():
+    # PrinterCamera stores frames as bytearray; HTTP responses need bytes.
+    _, _, cam = make(frame=bytearray(b"\xff\xd8jpeg"))
+    cam.touch_viewer()
+    jpeg, _ = cam.frame()
+    assert type(jpeg) is bytes

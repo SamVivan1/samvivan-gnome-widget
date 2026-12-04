@@ -86,7 +86,8 @@ class CameraManager:
         self._open = False
         self._printing = False
         self._viewer_until = 0.0
-        self._last_raw: bytes | None = None
+        self._last_raw: bytes | bytearray | None = None
+        self._last_jpeg: bytes | None = None
         self._last_at: float | None = None
 
     @property
@@ -120,8 +121,9 @@ class CameraManager:
                 return None
             if raw is not self._last_raw:
                 self._last_raw = raw
+                self._last_jpeg = bytes(raw)  # PrinterCamera hands out bytearray
                 self._last_at = time.time()
-            return raw, self._last_at
+            return self._last_jpeg, self._last_at
 
     def _apply(self) -> None:
         wanted = self._printing or self._clock() < self._viewer_until
@@ -132,4 +134,5 @@ class CameraManager:
             self._source.close()
             self._open = False
             self._last_raw = None
+            self._last_jpeg = None
             self._last_at = None
