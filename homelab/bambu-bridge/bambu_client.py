@@ -133,15 +133,16 @@ class BambuClient:
             with self._lock:
                 job = dict(self._snapshot.get("job") or {})
             state = str(job.get("state") or "").upper()
-            if self._camera is not None:
-                self._camera.set_printing(self._connected and state in _ACTIVE_STATES)
-                self._camera.tick()
+            # Recorder first: the camera is still open on FINISH for the closing frame.
             # A dropped MQTT link is not the end of a print: keep the job open.
             if self._recorder is not None and self._connected:
                 self._recorder.on_status(state, str(job.get("file") or ""), job.get("layer"), None)
                 if time.time() - self._last_cleanup > 3600:
                     self._last_cleanup = time.time()
                     self._recorder.cleanup()
+            if self._camera is not None:
+                self._camera.set_printing(self._connected and state in _ACTIVE_STATES)
+                self._camera.tick()
         except Exception as error:  # noqa: BLE001
             _LOGGER.warning("camera/timelapse update failed: %s", error)
 

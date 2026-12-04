@@ -32,6 +32,9 @@ ACTIVE_STATES = {"PREPARE", "RUNNING", "PAUSE"}
 END_STATES = {"FINISH": "finished", "FAILED": "failed"}
 VIDEO_TTL = 7 * 86400
 FRAMES_TTL = 2 * 86400
+# A different file name must persist this many polls (or restart at layer <= 1)
+# before it counts as a new job: one partial MQTT dump can report another name.
+NEW_FILE_POLLS = 3
 _KEY_RE = re.compile(r"^[0-9]{8}T[0-9]{6}_[A-Za-z0-9._-]{1,80}$")
 
 
@@ -89,10 +92,15 @@ class TimelapseRecorder:
         self._now = now
         self._lock = threading.Lock()
         self._current: dict | None = self._read(self._root / "current.json")
+        self._other_file: tuple[str, int] | None = None
         self._queue: queue.Queue[str] | None = None
         if background:
             self._queue = queue.Queue()
             threading.Thread(target=self._render_worker, name="timelapse-render", daemon=True).start()
+        # Jobs that ended but never got a video (bridge restarted mid-render).
+        for meta in self.list_jobs():
+            if meta.get("result") and not meta["video_ready"] and (self._root / meta["key"]).is_dir():
+                self._enqueue(meta["key"])
 
     # ------------------------------------------------------------------ API
 
@@ -102,8 +110,13 @@ class TimelapseRecorder:
             current = self._current
             if state in ACTIVE_STATES and file:
                 if current is not None and current["file"] != file:
-                    self._end("failed")
+                    seen = self._other_file[1] + 1 if self._other_file and self._other_file[0] == file else 1
+                    self._other_file = (file, seen)
+                    if not ((layer is not None and layer <= 1) or seen >= NEW_FILE_POLLS):
+                        return
+                    self._end("failed", closing_frame=False)
                     current = None
+                self._other_file = None
                 if current is None:
                     self._start(file, started_at)
                 if layer and layer > self._current["last_layer"]:
@@ -111,12 +124,15 @@ class TimelapseRecorder:
                         self._current["last_layer"] = layer
                         self._write(self._root / "current.json", self._current)
             elif current is not None and (state in END_STATES or state == "IDLE"):
-                self._end(END_STATES.get(state, "failed"))
+                # IDLE may come while the camera is open only for a viewer: no closing photo then.
+                self._end(END_STATES.get(state, "failed"), closing_frame=state in END_STATES)
 
     def cleanup(self) -> None:
         now = time.time()
         with self._lock:
             running = self._current["key"] if self._current else None
+            for partial in self._root.glob("*.part"):
+                partial.unlink(missing_ok=True)
             for video in self._root.glob("*.mp4"):
                 if now - video.stat().st_mtime > VIDEO_TTL:
                     video.unlink(missing_ok=True)
@@ -156,21 +172,25 @@ class TimelapseRecorder:
         self._write(self._root / "current.json", self._current)
         self._write(self._root / f"{key}.json", self._meta(self._current, None, None, 0))
 
-    def _end(self, result: str) -> None:
+    def _end(self, result: str, closing_frame: bool = True) -> None:
         current, self._current = self._current, None
         (self._root / "current.json").unlink(missing_ok=True)
         if current is None:
             return
         key = current["key"]
-        self._current = current
-        self._save_frame("99999.jpg")
-        self._current = None
+        if closing_frame:
+            self._current = current
+            self._save_frame("99999.jpg")
+            self._current = None
         frames = len(list((self._root / key).glob("*.jpg")))
         self._write(self._root / f"{key}.json",
                     self._meta(current, self._now().isoformat(), result, frames))
         if frames == 0:
             shutil.rmtree(self._root / key, ignore_errors=True)
             return
+        self._enqueue(key)
+
+    def _enqueue(self, key: str) -> None:
         if self._queue is not None:
             self._queue.put(key)
         else:
@@ -189,8 +209,11 @@ class TimelapseRecorder:
 
     def _render_one(self, key: str) -> None:
         folder = self._root / key
-        if self._render(folder, self._root / f"{key}.mp4"):
-            shutil.rmtree(folder, ignore_errors=True)
+        try:
+            if self._render(folder, self._root / f"{key}.mp4"):
+                shutil.rmtree(folder, ignore_errors=True)
+        except Exception as error:  # noqa: BLE001 - one bad job must not stop the worker
+            _LOGGER.warning("timelapse render crashed for %s: %s", key, error)
 
     @staticmethod
     def _meta(current: dict, ended_at: str | None, result: str | None, frames: int) -> dict:

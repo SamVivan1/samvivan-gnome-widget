@@ -168,3 +168,65 @@ def test_ffmpeg_cmd_values(tmp_path):
     assert "-framerate 30" in joined
     assert "+faststart" in joined
     assert "scale='min(1280,iw)':-2" in joined
+
+
+def test_idle_end_saves_no_closing_frame(tmp_path):
+    # An IDLE end may happen with the camera open for a viewer: no bedroom photo.
+    rec, _ = make(tmp_path, Renders(ok=False))
+    rec.on_status("RUNNING", "part", 1, None)
+    rec.on_status("IDLE", "", None, None)
+    assert jpgs(tmp_path) == ["00001.jpg"]
+
+
+def test_init_requeues_unrendered_job(tmp_path):
+    rec_a, _ = make(tmp_path, Renders(ok=False))
+    rec_a.on_status("RUNNING", "part", 1, None)
+    rec_a.on_status("FINISH", "part", 1, None)
+    rec_b, renders_b = make(tmp_path)
+    assert len(renders_b.calls) == 1
+    assert rec_b.list_jobs()[0]["video_ready"] is True
+
+
+def test_cleanup_removes_partial_renders(tmp_path):
+    rec, _ = make(tmp_path)
+    partial = tmp_path / "20261204T030509_part.part"
+    partial.write_bytes(b"x")
+    rec.cleanup()
+    assert not partial.exists()
+
+
+def test_file_flicker_does_not_end_job(tmp_path):
+    rec, renders = make(tmp_path)
+    rec.on_status("RUNNING", "part", 1, None)
+    rec.on_status("RUNNING", "part.gcode", 2, None)
+    rec.on_status("RUNNING", "part", 3, None)
+    assert renders.calls == []
+    assert [p.name for p in tmp_path.iterdir() if p.is_dir()] == ["20261204T030509_part"]
+    assert jpgs(tmp_path) == ["00001.jpg", "00003.jpg"]
+
+
+def test_new_file_starting_at_layer_one_is_new_job(tmp_path):
+    rec, renders = make(tmp_path)
+    rec.on_status("RUNNING", "part", 5, None)
+    rec.on_status("PREPARE", "other", 0, None)
+    assert len(renders.calls) == 1
+    results = {job["file"]: job["result"] for job in rec.list_jobs()}
+    assert results == {"part": "failed", "other": None}
+
+
+def test_new_file_seen_three_polls_is_new_job(tmp_path):
+    rec, renders = make(tmp_path)
+    rec.on_status("RUNNING", "part", 5, None)
+    for layer in (6, 7, 8):
+        rec.on_status("RUNNING", "other", layer, None)
+    assert len(renders.calls) == 1
+
+
+def test_render_error_does_not_raise(tmp_path):
+    def boom(frames_dir, out):
+        raise RuntimeError("ffmpeg exploded")
+
+    rec = TimelapseRecorder(tmp_path, FakeCamera(), boom, background=False)
+    rec.on_status("RUNNING", "part", 1, None)
+    rec.on_status("FINISH", "part", 1, None)
+    assert rec.list_jobs()[0]["video_ready"] is False
