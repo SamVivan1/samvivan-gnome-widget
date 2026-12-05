@@ -1,10 +1,10 @@
-from typing import ClassVar
 import importlib
 import io
 import json
 import threading
 import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import ClassVar
 
 import pytest
 from fastapi.testclient import TestClient
