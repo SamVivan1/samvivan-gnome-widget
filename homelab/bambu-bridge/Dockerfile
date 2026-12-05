@@ -14,7 +14,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
-COPY app.py bambu_client.py camera.py timelapse.py ./
+COPY app.py bambu_client.py camera.py timelapse.py control.py power.py ./
 
 ENV PORT=8080
 EXPOSE 8080
