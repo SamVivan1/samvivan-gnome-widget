@@ -11,9 +11,11 @@ so the local MQTT broker accepts the ``bblp`` / access-code login.
 from __future__ import annotations
 
 import copy
+import io
 import logging
 import threading
 import time
+from dataclasses import dataclass
 from typing import Any
 
 try:
@@ -21,7 +23,48 @@ try:
 except ImportError:  # pragma: no cover - installed in the Docker image
     bl = None
 
+from control import ControlError, check_action, check_start
+
 _LOGGER = logging.getLogger("bambu_bridge")
+
+_GCODE_SUFFIX = ".gcode.3mf"
+
+
+@dataclass(frozen=True)
+class PrintOptions:
+    """Calibration flags for ``project_file``. Only bed leveling runs by default:
+    bambulabs_api hard-codes vibration_cali and defaults flow_cali to True."""
+
+    bed_leveling: bool = True
+    flow_cali: bool = False
+    vibration_cali: bool = False
+    timelapse: bool = False
+
+
+def _project_file_payload(name: str, plate: int, use_ams: bool, ams_slot: int | None,
+                          options: PrintOptions) -> dict[str, Any]:
+    """MQTT ``print.project_file`` body, same shape as bambulabs_api plus our flags."""
+    # External spool on the A1 mini: use_ams False and mapping [-1] (tested 2026-12-04).
+    mapping = [ams_slot] if use_ams and ams_slot is not None else [-1]
+    return {
+        "print": {
+            "command": "project_file",
+            "param": f"Metadata/plate_{plate}.gcode",
+            "file": name,
+            "url": f"ftp:///{name}",
+            "subtask_name": name.removesuffix(_GCODE_SUFFIX),
+            "bed_leveling": options.bed_leveling,
+            "bed_type": "textured_plate",
+            "flow_cali": options.flow_cali,
+            "vibration_cali": options.vibration_cali,
+            "timelapse": options.timelapse,
+            "layer_inspect": False,
+            "sequence_id": "10000000",
+            "use_ams": bool(use_ams),
+            "ams_mapping": mapping,
+            "skip_objects": None,
+        }
+    }
 
 # gcode_state values reported by the printer.
 _STATE_LABELS = {
@@ -77,6 +120,14 @@ class BambuClient:
         self._connected = False
         self._last_error = ""
         self._mock_started = 0.0
+        # Mock mode remembers commands so the API behaves like a real printer.
+        self._mock_state: str | None = None
+        self._mock_file: str | None = None
+        self._mock_light = "on"
+        # Mock mode keeps the last project_file payload so tests can check it.
+        self._mock_print_payload: dict[str, Any] | None = None
+        # One command at a time: an upload must not interleave with a pause.
+        self._cmd_lock = threading.Lock()
 
         if self._mock:
             self._mock_started = time.time()
@@ -104,6 +155,11 @@ class BambuClient:
     def last_error(self) -> str:
         return self._last_error
 
+    @property
+    def last_print_payload(self) -> dict[str, Any] | None:
+        """Mock mode only: the ``project_file`` payload the last start would have sent."""
+        return copy.deepcopy(self._mock_print_payload)
+
     def status(self) -> dict[str, Any]:
         with self._lock:
             snapshot = copy.deepcopy(self._snapshot)
@@ -111,6 +167,75 @@ class BambuClient:
         snapshot["error"] = self._last_error
         snapshot["updated"] = int(time.time())
         return snapshot
+
+    def _state(self) -> str:
+        with self._lock:
+            return str((self._snapshot.get("job") or {}).get("state") or "").upper()
+
+    def control(self, action: str) -> None:
+        """pause / resume / stop / light_on / light_off. Raises ``ControlError``."""
+        with self._cmd_lock:
+            check_action(action, self._state(), self._connected)
+            if self._mock:
+                if action == "pause":
+                    self._mock_state = "PAUSE"
+                elif action == "resume":
+                    self._mock_state = None
+                elif action == "stop":
+                    self._mock_state = "IDLE"
+                else:
+                    self._mock_light = "on" if action == "light_on" else "off"
+                self._update_mock()
+                return
+            printer = self._printer
+            if printer is None:
+                raise ControlError(503, "printer is not connected")
+            calls = {
+                "pause": printer.pause_print,
+                "resume": printer.resume_print,
+                "stop": printer.stop_print,
+                "light_on": printer.turn_light_on,
+                "light_off": printer.turn_light_off,
+            }
+            try:
+                ok = calls[action]()
+            except Exception as error:
+                raise ControlError(502, f"printer rejected {action}: {error}") from error
+            if ok is False:
+                raise ControlError(502, f"printer rejected {action}")
+            _LOGGER.info("control: %s", action)
+
+    def start_print_file(self, data: bytes, name: str, plate: int = 1,
+                         use_ams: bool = False, ams_slot: int | None = None,
+                         options: PrintOptions = PrintOptions()) -> None:
+        """Upload a sliced ``.gcode.3mf`` over FTPS and start it. ``name`` is already sanitized."""
+        if plate < 1:
+            raise ControlError(400, "plate must be 1 or more")
+        payload = _project_file_payload(name, plate, use_ams, ams_slot, options)
+        with self._cmd_lock:
+            check_start(self._state(), self._connected)
+            if self._mock:
+                self._mock_print_payload = payload
+                self._mock_state = None
+                self._mock_file = name
+                self._mock_started = time.time()
+                self._update_mock()
+                return
+            printer = self._printer
+            if printer is None:
+                raise ControlError(503, "printer is not connected")
+            try:
+                printer.upload_file(io.BytesIO(data), name)
+            except Exception as error:
+                raise ControlError(502, f"upload failed: {error}") from error
+            try:
+                # Same publish path bambulabs_api uses for its own commands.
+                ok = printer.mqtt_client._PrinterMQTTClient__publish_command(payload)
+            except Exception as error:
+                raise ControlError(502, f"start failed: {error}") from error
+            if ok is False:
+                raise ControlError(502, "printer rejected the print (is Developer Mode on?)")
+            _LOGGER.info("started print %s plate %s (ams=%s)", name, plate, use_ams)
 
     # -------------------------------------------------------------- internals
 
@@ -234,6 +359,11 @@ class BambuClient:
 
         error_code = _as_int(data.get("print_error")) or 0
 
+        light = None
+        for report in data.get("lights_report") or []:
+            if isinstance(report, dict) and report.get("node") == "chamber_light":
+                light = "on" if report.get("mode") == "on" else "off"
+
         ams_payload = data.get("ams")
         active_tray = None
         if isinstance(ams_payload, dict):
@@ -270,6 +400,7 @@ class BambuClient:
                 "ams": self._ams(data),
                 "active": active_tray,
             },
+            "light": light,
             "raw": {},
         }
 
@@ -323,8 +454,8 @@ class BambuClient:
                     "wifi": "-56dBm",
                 },
                 "job": {
-                    "state": "RUNNING",
-                    "file": "benchy_0.2mm_PLA_A1_18m.gcode.3mf",
+                    "state": self._mock_state or "RUNNING",
+                    "file": self._mock_file or "benchy_0.2mm_PLA_A1_18m.gcode.3mf",
                     "progress": progress,
                     "remaining_min": remaining,
                     "layer": progress * 2,
@@ -347,6 +478,7 @@ class BambuClient:
                     ],
                     "active": 0,
                 },
+                "light": self._mock_light,
                 "raw": {},
             }
 
@@ -387,6 +519,7 @@ def _empty_snapshot() -> dict[str, Any]:
             "chamber": None,
         },
         "filament": {"ams": [], "active": None},
+        "light": None,
         "raw": {},
     }
 
