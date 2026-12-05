@@ -34,7 +34,13 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from bambu_client import BambuClient, PrintOptions
 from camera import BambuCameraSource, CameraManager, MockCameraSource
-from control import ACTIONS, MAX_PRINT_BYTES, ControlError, check_power_off, sanitize_print_name
+from control import (
+    ACTIONS,
+    MAX_PRINT_BYTES,
+    ControlError,
+    check_power_off,
+    sanitize_print_name,
+)
 from power import HomeAssistantPower
 from timelapse import TimelapseRecorder
 

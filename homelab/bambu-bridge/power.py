@@ -40,7 +40,7 @@ class HomeAssistantPower:
             headers={"Authorization": f"Bearer {self._token}", "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310 - URL is admin config
+            with urllib.request.urlopen(request, timeout=self._timeout) as response:
                 raw = response.read()
         except urllib.error.HTTPError as error:
             raise ControlError(502, f"home assistant answered {error.code}") from error

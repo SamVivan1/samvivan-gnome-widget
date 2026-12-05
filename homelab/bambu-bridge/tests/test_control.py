@@ -1,3 +1,4 @@
+from typing import ClassVar
 import importlib
 import io
 import json
@@ -8,7 +9,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
-from control import ControlError, check_action, check_power_off, check_start, sanitize_print_name
+from control import (
+    ControlError,
+    check_action,
+    check_power_off,
+    check_start,
+    sanitize_print_name,
+)
 from power import HomeAssistantPower
 
 AUTH = {"Authorization": "Bearer t"}
@@ -76,7 +83,7 @@ def test_sanitize_print_name():
 
 class _FakeHA(BaseHTTPRequestHandler):
     state = "off"
-    calls: list = []
+    calls: ClassVar[list] = []
 
     def _reply(self, payload, code=200):
         body = json.dumps(payload).encode()
@@ -86,12 +93,12 @@ class _FakeHA(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         if self.headers.get("Authorization") != "Bearer ha":
             return self._reply({}, 401)
         self._reply({"state": _FakeHA.state})
 
-    def do_POST(self):  # noqa: N802
+    def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(length) or b"{}")
         _FakeHA.calls.append((self.path, body))

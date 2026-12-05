@@ -199,7 +199,7 @@ class BambuClient:
             }
             try:
                 ok = calls[action]()
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
                 raise ControlError(502, f"printer rejected {action}: {error}") from error
             if ok is False:
                 raise ControlError(502, f"printer rejected {action}")
@@ -226,12 +226,12 @@ class BambuClient:
                 raise ControlError(503, "printer is not connected")
             try:
                 printer.upload_file(io.BytesIO(data), name)
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
                 raise ControlError(502, f"upload failed: {error}") from error
             try:
                 # Same publish path bambulabs_api uses for its own commands.
-                ok = printer.mqtt_client._PrinterMQTTClient__publish_command(payload)  # noqa: SLF001
-            except Exception as error:  # noqa: BLE001
+                ok = printer.mqtt_client._PrinterMQTTClient__publish_command(payload)
+            except Exception as error:
                 raise ControlError(502, f"start failed: {error}") from error
             if ok is False:
                 raise ControlError(502, "printer rejected the print (is Developer Mode on?)")
