@@ -6,6 +6,6 @@
   "settings-schema": "org.gnome.shell.extensions.desktop-widget",
   "gettext-domain": "desktop-widget",
   "url": "https://github.com/SamVivan1/samvivan-gnome-widget",
-  "version": 1,
-  "version-name": "1.0.0"
+  "version": 2,
+  "version-name": "1.1.0"
 }

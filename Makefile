@@ -3,7 +3,7 @@ PREFIX  := $(HOME)/.local/share/gnome-shell/extensions/$(EXTUUID)
 GETTEXT_DOMAIN := desktop-widget
 POT := po/$(GETTEXT_DOMAIN).pot
 XGETTEXT_FLAGS = --language=JavaScript --keyword=_ --from-code=UTF-8 \
-	--package-name="Desktop Widget" --package-version=1.0.0 \
+	--package-name="Desktop Widget" --package-version=1.1.0 \
 	--copyright-holder="desktop-widget@samvivan"
 
 .PHONY: check
@@ -21,6 +21,10 @@ test:
 .PHONY: test-bridge
 test-bridge:
 	@python3 -m pytest homelab/bambu-bridge/tests
+
+.PHONY: test-calendar
+test-calendar:
+	@python3 -m unittest tests/test_eds_events.py
 
 .PHONY: pot
 pot:
@@ -63,7 +67,7 @@ pack: clean check test
 install: pack
 	@rm -rf $(PREFIX)
 	@mkdir -p $(PREFIX)
-	@unzip -q $(EXTUUID).shell-extension.zip -d $(PREFIX)/..
+	@unzip -q $(EXTUUID).shell-extension.zip -d $(PREFIX)
 	@if command -v glib-compile-schemas >/dev/null 2>&1; then glib-compile-schemas $(PREFIX)/schemas/; fi
 	@command -v gnome-extensions >/dev/null 2>&1 && gnome-extensions enable $(EXTUUID) 2>/dev/null || true
 	@echo "Installed to $(PREFIX). If on Wayland, logout/login to load changes."
