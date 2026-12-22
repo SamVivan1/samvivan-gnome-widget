@@ -16,7 +16,8 @@ Output (stdout, single line JSON):
       ]
     }
 
-All times are unix epoch seconds (local wall-clock for floating events).
+All times are unix epoch seconds. Floating events use the local time zone, and
+all-day events run from local midnight to local midnight.
 This runs in a separate process on purpose: importing EDS inside gnome-shell
 crashes the shell when the GObject references are finalized.
 """
@@ -24,6 +25,8 @@ crashes the shell when the GObject references are finalized.
 import json
 import re
 import sys
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 HOLIDAY_RE = re.compile(r'holiday|libur|cuti|festiv|feriado|feri', re.IGNORECASE)
 RECURRENCE_CAP = 10000
@@ -108,51 +111,102 @@ def component_tzid(component):
         return None
 
 
-def moment_epoch(moment, tzid):
+def zone_for(tzid):
+    """ZoneInfo for a TZID, or None when it holds no IANA zone name.
+
+    Evolution prefixes the IANA name, for example
+    /freeassociation.sourceforge.net/Asia/Jakarta, so try every suffix.
+    """
+    parts = [part for part in (tzid or '').split('/') if part]
+
+    for index in range(len(parts)):
+        try:
+            return ZoneInfo('/'.join(parts[index:]))
+        except Exception:
+            continue
+
+    return None
+
+
+def moment_epoch(moment, tzid, client=None):
     """Unix epoch for an ICalGLib.Time.
 
     libecal hands back floating wall times (tzid None) even when DTSTART
-    carries a TZID, and as_timet() then misreads them as UTC. When the
-    component declares a zone, interpret floating times in it instead.
+    carries a TZID, and as_timet() misreads them as UTC. Interpret them in the
+    declared zone, or in the local zone for dates and truly floating times.
     """
-    try:
-        floating = not moment.get_tzid()
-    except Exception:
-        floating = False
+    if moment.is_date():
+        return int(datetime(
+            moment.get_year(), moment.get_month(), moment.get_day()).timestamp())
 
-    if floating and tzid:
+    if moment.is_utc():
+        return moment.as_timet()
+
+    tzid = moment.get_tzid() or tzid
+    zone = zone_for(tzid)
+
+    if zone is None and tzid and client is not None:
+        # Custom names such as "SE Asia Standard Time" are defined by the
+        # calendar itself.
         try:
-            from zoneinfo import ZoneInfo
-            from datetime import datetime
+            _ok, ical_zone = client.get_timezone_sync(tzid, None)
 
-            wall = datetime(
-                moment.get_year(), moment.get_month(), moment.get_day(),
-                moment.get_hour(), moment.get_minute(), moment.get_second(),
-                tzinfo=ZoneInfo(tzid))
-            return int(wall.timestamp())
+            if ical_zone is not None:
+                return moment.as_timet_with_zone(ical_zone)
         except Exception:
             pass
 
-    return moment.as_timet()
+    return int(datetime(
+        moment.get_year(), moment.get_month(), moment.get_day(),
+        moment.get_hour(), moment.get_minute(), moment.get_second(),
+        tzinfo=zone).timestamp())
 
 
-def occurrences(component, start_epoch, end_epoch):
-    """Yield (start, end, all_day) tuples within [start_epoch, end_epoch]."""
+def recurrence_epoch(component, client=None):
+    """Original start of the instance this component replaces, or None."""
+    try:
+        when = component.get_recurid().get_datetime()
+        return moment_epoch(when.get_value(), when.get_tzid(), client)
+    except Exception:
+        return None
+
+
+def is_cancelled(component):
+    try:
+        return component.get_status() == ICalGLib.PropertyStatus.CANCELLED
+    except Exception:
+        return False
+
+
+def occurrences(component, start_epoch, end_epoch, client=None, replaced=()):
+    """Yield (start, end, all_day) tuples within [start_epoch, end_epoch].
+
+    ``replaced`` holds original start times that another component overrides.
+    """
     dtstart = component_time(component.get_dtstart())
 
     if dtstart is None:
         return []
 
     tzid = component_tzid(component)
-    start_ts = moment_epoch(dtstart, tzid)
+    start_ts = moment_epoch(dtstart, tzid, client)
     dtend = component_time(component.get_dtend())
-    end_ts = moment_epoch(dtend, tzid) if dtend is not None else start_ts
+    end_ts = moment_epoch(dtend, tzid, client) if dtend is not None else start_ts
     all_day = dtstart.is_date()
 
     if end_ts <= start_ts:
         end_ts = start_ts + (86400 if all_day else 3600)
 
     duration = end_ts - start_ts
+    days = max(1, round(duration / 86400))
+
+    def end_of(ts):
+        # Days last 23-25 hours around DST changes, so step by date.
+        if all_day:
+            return int((datetime.fromtimestamp(ts) + timedelta(days=days)).timestamp())
+
+        return ts + duration
+
     rules = list(component.get_rrules() or [])
     results = []
 
@@ -167,16 +221,16 @@ def occurrences(component, start_epoch, end_epoch):
         while seen < RECURRENCE_CAP:
             occurrence = iterator.next()
 
-            if occurrence is None:
+            if occurrence is None or occurrence.is_null_time():
                 break
 
-            ts = moment_epoch(occurrence, tzid)
+            ts = moment_epoch(occurrence, tzid, client)
             seen += 1
 
             if ts >= end_epoch:
                 break
 
-            if ts + duration > start_epoch:
+            if end_of(ts) > start_epoch:
                 yield ts
 
     def entry_moment(entry):
@@ -198,13 +252,13 @@ def occurrences(component, start_epoch, end_epoch):
 
     # Deleted and moved-away instances never render, even when the RRULE
     # still generates them.
-    excluded = set()
+    excluded = set(replaced)
 
     for entry in component.get_exdates() or []:
         moment = entry_moment(entry)
 
         if moment is not None:
-            excluded.add(moment_epoch(moment, tzid))
+            excluded.add(moment_epoch(moment, tzid, client))
 
     for rule in component.get_exrules() or []:
         excluded.update(expand_rule(rule))
@@ -218,10 +272,10 @@ def occurrences(component, start_epoch, end_epoch):
         if moment is None:
             continue
 
-        ts = moment_epoch(moment, tzid)
+        ts = moment_epoch(moment, tzid, client)
 
-        if ts < end_epoch and ts + duration > start_epoch and ts not in excluded:
-            extra.append((ts, ts + duration, all_day))
+        if ts < end_epoch and end_of(ts) > start_epoch and ts not in excluded:
+            extra.append((ts, end_of(ts), all_day))
 
     if not rules:
         if start_ts < end_epoch and end_ts > start_epoch and start_ts not in excluded:
@@ -232,9 +286,35 @@ def occurrences(component, start_epoch, end_epoch):
     for rule in rules:
         for ts in expand_rule(rule):
             if ts not in excluded:
-                results.append((ts, ts + duration, all_day))
+                results.append((ts, end_of(ts), all_day))
 
     return results + extra
+
+
+def expand_components(components, start_epoch, end_epoch, client=None):
+    """Yield (component, start, end, all_day), honouring moved instances.
+
+    A moved or cancelled instance of a repeating event is a separate component
+    with the same UID and a RECURRENCE-ID; the series must skip that slot.
+    """
+    overrides = {id(component): recurrence_epoch(component, client)
+                 for component in components}
+    replaced = {}
+
+    for component in components:
+        original = overrides[id(component)]
+
+        if original is not None:
+            replaced.setdefault(component.get_uid(), set()).add(original)
+
+    for component in components:
+        if is_cancelled(component):
+            continue
+
+        skip = replaced.get(component.get_uid(), ()) if overrides[id(component)] is None else ()
+
+        for occurrence in occurrences(component, start_epoch, end_epoch, client, skip):
+            yield (component, *occurrence)
 
 
 def source_color(source):
@@ -308,22 +388,20 @@ def build_payload(start_epoch, end_epoch, only_sources, list_sources=False):
         if not ok or not components:
             continue
 
-        for component in components:
+        for component, occ_start, occ_end, all_day in expand_components(
+                components, start_epoch, end_epoch, client):
             summary = text_value(component.get_summary())
-
-            for occ_start, occ_end, all_day in occurrences(
-                    component, start_epoch, end_epoch):
-                events.append({
-                    'id': f'{uid}:{component.get_uid()}:{occ_start}',
-                    'summary': summary or ('All day' if all_day else 'Untitled'),
-                    'start': occ_start,
-                    'end': occ_end,
-                    'allDay': all_day,
-                    'sourceUid': uid,
-                    'sourceName': name,
-                    'sourceColor': color,
-                    'holiday': holiday,
-                })
+            events.append({
+                'id': f'{uid}:{component.get_uid()}:{occ_start}',
+                'summary': summary or ('All day' if all_day else 'Untitled'),
+                'start': occ_start,
+                'end': occ_end,
+                'allDay': all_day,
+                'sourceUid': uid,
+                'sourceName': name,
+                'sourceColor': color,
+                'holiday': holiday,
+            })
 
     events.sort(key=lambda event: (event['start'], event['end'], event['summary']))
 
