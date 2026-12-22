@@ -26,11 +26,9 @@ import hmac
 import logging
 import os
 import secrets
+import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
-
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse, JSONResponse, Response
 
 from bambu_client import BambuClient, PrintOptions
 from camera import BambuCameraSource, CameraManager, MockCameraSource
@@ -41,6 +39,9 @@ from control import (
     check_power_off,
     sanitize_print_name,
 )
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse, Response
 from power import HomeAssistantPower
 from timelapse import TimelapseRecorder
 
@@ -120,7 +121,7 @@ def _validate_config() -> None:
 
 def require_token(authorization: str = Header(default="")) -> None:
     expected = f"Bearer {API_TOKEN}"
-    if not API_TOKEN or not hmac.compare_digest(authorization, expected):
+    if not API_TOKEN or not hmac.compare_digest(authorization.encode(), expected.encode()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="unauthorized",
@@ -173,7 +174,8 @@ async def lifespan(_app: FastAPI):
         _shutdown()
 
 
-app = FastAPI(title="Bambu Bridge", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Bambu Bridge", version="1.1.0", lifespan=lifespan,
+              docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get("/")
@@ -262,23 +264,27 @@ async def print_endpoint(
         declared = int(request.headers.get("content-length") or 0)
         if declared > MAX_PRINT_BYTES:
             raise ControlError(413, "file is too large")
-        chunks: list[bytes] = []
-        size = 0
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > MAX_PRINT_BYTES:
-                raise ControlError(413, "file is too large")
-            chunks.append(chunk)
-        data = b"".join(chunks)
-        if not data.startswith(b"PK"):
-            raise ControlError(400, "not a .3mf (zip) file")
         options = PrintOptions(
             bed_leveling=bed_leveling,
             flow_cali=flow_cali,
             vibration_cali=vibration_cali,
             timelapse=timelapse,
         )
-        client.start_print_file(data, name, plate=plate, use_ams=use_ams, ams_slot=ams_slot, options=options)
+        # On disk, not in memory: the container is capped at 512 MB.
+        with tempfile.TemporaryFile() as upload:
+            size = 0
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_PRINT_BYTES:
+                    raise ControlError(413, "file is too large")
+                upload.write(chunk)
+            upload.seek(0)
+            if upload.read(2) != b"PK":
+                raise ControlError(400, "not a .3mf (zip) file")
+            upload.seek(0)
+            # The FTPS upload blocks for minutes; keep /status and /control answering.
+            await run_in_threadpool(client.start_print_file, upload, name, plate=plate,
+                                    use_ams=use_ams, ams_slot=ams_slot, options=options)
     except ControlError as error:
         return _control_error(error)
     return {"ok": True, "file": name, "plate": plate}
@@ -295,7 +301,7 @@ def power_set(target: str, _: None = Depends(require_token), __: None = Depends(
         if target not in {"on", "off"}:
             raise ControlError(400, "target must be on or off")
         if target == "off":
-            check_power_off(str(client.status().get("job", {}).get("state") or ""), client.connected)
+            check_power_off(str(client.status().get("job", {}).get("state") or ""))
         power.set(target == "on")
     except ControlError as error:
         return _control_error(error)

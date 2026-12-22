@@ -84,3 +84,12 @@ def test_status_returns_the_widget_contract(client):
     assert payload["job"]["state"] in {"IDLE", "RUNNING", "PAUSE", "FINISH", "FAILED"}
     assert isinstance(payload["filament"]["ams"], list)
     assert isinstance(payload["temperatures"], dict)
+
+
+def test_non_ascii_token_is_unauthorized_not_a_crash(client):
+    assert client.get("/status", headers={"Authorization": "Bearer é".encode("latin-1")}).status_code == 401
+
+
+def test_api_docs_are_not_public(client):
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404

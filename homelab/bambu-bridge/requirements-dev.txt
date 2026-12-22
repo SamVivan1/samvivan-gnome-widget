@@ -1,3 +1,5 @@
 -r requirements.txt
 pytest>=9
 httpx>=0.28
+# Pinned: new ruff releases enable new rules and would break CI.
+ruff==0.17.8

@@ -1,3 +1,4 @@
+import asyncio
 import importlib
 import io
 import json
@@ -6,9 +7,8 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import ClassVar
 
+import httpx
 import pytest
-from fastapi.testclient import TestClient
-
 from control import (
     ControlError,
     check_action,
@@ -16,6 +16,7 @@ from control import (
     check_start,
     sanitize_print_name,
 )
+from fastapi.testclient import TestClient
 from power import HomeAssistantPower
 
 AUTH = {"Authorization": "Bearer t"}
@@ -58,15 +59,17 @@ def test_nothing_is_sent_while_disconnected():
 def test_start_only_when_idle():
     check_start("IDLE", True)
     check_start("FINISH", True)
-    with pytest.raises(ControlError):
-        check_start("RUNNING", True)
+    for state in ("RUNNING", "UNKNOWN", "SLICING", ""):
+        with pytest.raises(ControlError):
+            check_start(state, True)
 
 
-def test_power_off_refused_mid_print_but_allowed_when_offline():
-    with pytest.raises(ControlError):
-        check_power_off("RUNNING", True)
-    check_power_off("RUNNING", False)
-    check_power_off("IDLE", True)
+def test_power_off_only_in_a_known_ready_state():
+    for state in ("IDLE", "FINISH", "FAILED"):
+        check_power_off(state)
+    for state in ("PREPARE", "RUNNING", "PAUSE", "UNKNOWN", ""):
+        with pytest.raises(ControlError):
+            check_power_off(state)
 
 
 def test_sanitize_print_name():
@@ -256,6 +259,62 @@ def test_print_options_override(tmp_path, monkeypatch):
         assert command["timelapse"] is True
         assert command["use_ams"] is True
         assert command["ams_mapping"] == [2]
+
+
+class _FakePrinter:
+    def __init__(self, reply):
+        self.reply = reply
+        self.uploaded = b""
+        self.published = []
+        self.mqtt_client = self
+
+    def upload_file(self, file, _name):
+        self.uploaded = file.read()
+        return self.reply
+
+    def _PrinterMQTTClient__publish_command(self, payload):
+        self.published.append(payload)
+        return True
+
+
+@pytest.mark.parametrize(("reply", "status", "commands"), [("226 Transfer complete", 200, 1), (None, 502, 0)])
+def test_print_starts_only_after_a_confirmed_upload(tmp_path, monkeypatch, reply, status, commands):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    printer = _FakePrinter(reply)
+    # No lifespan here, so the mock poll loop does not overwrite the state.
+    module.client._mock = False
+    module.client._connected = True
+    module.client._snapshot["job"]["state"] = "IDLE"
+    module.client._printer = printer
+    body = three_mf()
+    response = TestClient(module.app).post("/print?filename=a.gcode.3mf", headers=AUTH, content=body)
+    assert response.status_code == status
+    assert printer.uploaded == body
+    assert len(printer.published) == commands
+
+
+def test_upload_does_not_block_other_requests(tmp_path, monkeypatch):
+    module = make_app(tmp_path, monkeypatch, control=True)
+    release = threading.Event()
+    started = threading.Event()
+
+    def slow_upload(*_args, **_kwargs):
+        started.set()
+        assert release.wait(5), "the event loop was blocked by the upload"
+
+    monkeypatch.setattr(module.client, "start_print_file", slow_upload)
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=module.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t", headers=AUTH) as client:
+            upload = asyncio.create_task(client.post("/print?filename=a.3mf", content=three_mf()))
+            while not started.is_set():
+                await asyncio.sleep(0.01)
+            assert (await client.get("/status")).status_code == 200
+            release.set()
+            assert (await upload).status_code == 200
+
+    asyncio.run(scenario())
 
 
 def test_power_endpoints(tmp_path, monkeypatch, fake_ha):

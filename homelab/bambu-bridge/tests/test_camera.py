@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from camera import CameraManager  # noqa: E402
+from camera import CameraManager
 
 
 class FakeSource:
@@ -61,7 +61,7 @@ def test_viewer_opens_and_expires():
 
 
 def test_printing_keeps_open_past_viewer_ttl():
-    src, clock, cam = make()
+    _src, clock, cam = make()
     cam.set_printing(True)
     cam.touch_viewer()
     clock.t += 120

@@ -84,7 +84,7 @@ third-party print commands with HMS `0500-0500-0001-0007`.
 - Commands are checked against the current state first and refused with `409`
   when they make no sense: `pause` only while RUNNING/PREPARE, `resume` only
   while PAUSE, `stop` only while PREPARE/RUNNING/PAUSE, `/print` only when the
-  printer is not printing. `503` when the printer is not connected, `502` when
+  printer reports IDLE, FINISH or FAILED. `503` when the printer is not connected, `502` when
   the printer (or Home Assistant) rejects the command.
 - `/print`: body is the raw file (`Content-Type: application/octet-stream`, max
   200 MB, must be a zip). `filename` is sanitized to `[A-Za-z0-9 ._-]` and saved
@@ -97,8 +97,10 @@ third-party print commands with HMS `0500-0500-0001-0007`.
   (`layer_inspect` is always false). Set a flag to `true` to run that calibration.
   Response: `{"ok": true, "file": "<name>", "plate": 1}`.
 - Power: set `HA_URL`, `HA_TOKEN` (long-lived token) and `HA_PRINTER_SWITCH`
-  (e.g. `switch.printer_plug`). `/power/off` is refused while the printer is
-  printing. `/power` returns `{"configured": bool, "control": bool, "state": "on"|"off"|null}`.
+  (e.g. `switch.printer_plug`). `/power/off` works only when the
+  last reported state is IDLE, FINISH or FAILED. It is also refused when the state is
+  unknown (just after a bridge restart) or the link dropped mid-print; use the plug
+  itself to force it. `/power` returns `{"configured": bool, "control": bool, "state": "on"|"off"|null}`.
 - `/status` gains `"light": "on"|"off"|null` and
   `"controls": {"enabled": bool, "actions": [...], "print": bool, "power": bool}`.
 
@@ -185,7 +187,10 @@ Then in the widget preferences set the endpoint to
 - Always send the `Authorization: Bearer` token; the tunnel alone does not
   authenticate clients. Consider adding **Cloudflare Access** on top.
 - The token and access code are secrets. Do not commit `.env`.
-- Treat the endpoint as read-only public data; it does not accept commands.
+- With `BAMBU_CONTROL=1` the token can start and stop prints and switch the
+  printer's power. Keep it off unless you need it, and protect the token like a
+  password. With `BAMBU_CONTROL=0` (default) the API is read-only, but the token
+  still gives access to the camera.
 
 ## Run without Docker
 
