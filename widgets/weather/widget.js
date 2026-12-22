@@ -49,8 +49,8 @@ export function locationFromSettings(settings) {
 export function infoForLocation(location) {
 	const info = GWeather.Info.new(location);
 
-	info.set_application_id('com.github.TheRealSourcer.Widgets');
-	info.set_contact_info('https://github.com/TheRealSourcer/widgets');
+	info.set_application_id('io.github.samvivan1.DesktopWidget');
+	info.set_contact_info('https://github.com/SamVivan1/samvivan-gnome-widget');
 	info.set_enabled_providers(
 		GWeather.Provider.METAR |
 		GWeather.Provider.MET_NO |

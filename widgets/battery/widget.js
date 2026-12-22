@@ -1061,6 +1061,7 @@ export function reconcile({body, widget, createLabel, theme, sizeForWidget, anim
 
 		if (!state.emptyHint) {
 			state.emptyHint = createLabel(_('No batteries found'), 'widget-battery-empty', `color: ${theme.muted};`);
+			state.tray.add_child(state.emptyHint);
 			// The tray uses a fixed layout, so center the hint manually
 			// whenever the tray is (re)allocated.
 			state.emptyHintPlace = () => {
@@ -1076,7 +1077,6 @@ export function reconcile({body, widget, createLabel, theme, sizeForWidget, anim
 			};
 			state.emptyHintAllocId = state.tray.connect('notify::allocation', state.emptyHintPlace);
 			state.emptyHintPlace();
-			state.tray.add_child(state.emptyHint);
 		};
 
 		return;

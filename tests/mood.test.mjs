@@ -7,6 +7,8 @@ import {
 	dominantMood,
 	normalizeThresholds,
 	printerMood,
+	restingMood,
+	weatherMood,
 } from '../lib/mood.js';
 
 test('chill when nothing is elevated', () => {
@@ -65,4 +67,27 @@ test('print moods dominate vitals but keep error on top', () => {
 	assert.equal(dominantMood(['hot', 'paused']), 'paused');
 	assert.equal(dominantMood(['printing', 'error']), 'error');
 	assert.deepEqual(PRINT_MOODS, ['printing', 'paused', 'error', 'done']);
+});
+
+test('full battery is its own condition', () => {
+	assert.deepEqual(conditionsFor({battery: 100, full: true}), ['full']);
+});
+
+test('weatherMood reads icon names, not translated text', () => {
+	assert.equal(weatherMood('weather-showers-scattered-symbolic'), 'rainy');
+	assert.equal(weatherMood('weather-storm'), 'rainy');
+	assert.equal(weatherMood('weather-clear'), 'sunny');
+	assert.equal(weatherMood('weather-clear-night'), null);
+	assert.equal(weatherMood('weather-few-clouds'), null);
+	assert.equal(weatherMood(undefined), null);
+});
+
+test('resting never hides print states or vital warnings', () => {
+	for (const mood of ['error', 'paused', 'printing', 'done', 'hot', 'overload']) {
+		assert.equal(restingMood(mood), mood);
+	};
+
+	for (const mood of ['chill', 'charging', 'dancing', 'sunny']) {
+		assert.equal(restingMood(mood), 'sleepy');
+	};
 });

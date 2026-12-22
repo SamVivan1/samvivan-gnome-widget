@@ -438,7 +438,10 @@ class WidgetController {
 
     this._mprisData = new MprisData();
     this._mprisRenderKey = null;
-    this._mprisUnsubscribe = this._mprisData.subscribe(() => this._refreshMediaViews());
+    this._mprisUnsubscribe = this._mprisData.subscribe(() => {
+      this._refreshMediaViews();
+      this._refreshBambuViews(true);
+    });
 
     this._createLayer();
     this._rebuildWidgets();
@@ -808,6 +811,7 @@ class WidgetController {
       };
 
       this._refreshWeatherViews();
+      this._refreshBambuViews(true);
     }, this);
 
     info.update();

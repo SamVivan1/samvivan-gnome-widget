@@ -5,14 +5,18 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
 import {
 	PRINT_MOODS,
 	conditionsFor,
 	dominantMood,
 	normalizeThresholds,
 	printerMood,
+	restingMood,
+	weatherMood,
 } from '../../lib/mood.js';
-import { contrastInk, hexToCssRgba, hexToRgbaArray, hexToRgb, luminance } from '../../lib/color.js';
+import { contrastInk, hexToRgb } from '../../lib/color.js';
 import { roundedRect } from '../../lib/draw.js';
 
 export const type = 'bambu';
@@ -151,6 +155,10 @@ function moodLabel(mood) {
 		hot: _('Hot'),
 		sleepy: _('Sleepy'),
 		charging: _('Charging'),
+		full: _('Full'),
+		dancing: _('Dancing'),
+		rainy: _('Rainy'),
+		sunny: _('Sunny'),
 		busy: _('Busy'),
 		overload: _('Overloaded'),
 		printing: _('Printing'),
@@ -159,8 +167,13 @@ function moodLabel(mood) {
 		done: _('Finished'),
 	}[mood] ?? mood;
 };
-const ACTIVE_TICK_MS = 33;
+const ACTIVE_TICK_MS = 66;
+const AMBIENT_TICK_MS = 200;
 const IDLE_TICK_MS = 250;
+// Ambient moods only drift slowly (breathing, zzz, drifting notes/rain/sun
+// rays). Repainting them at the full effect rate wastes compositor frames
+// all day; 5 fps keeps them alive without hammering the shell.
+const AMBIENT_MOODS = ['sleepy', 'done', 'paused', 'dancing', 'rainy', 'sunny'];
 
 
 
@@ -205,6 +218,7 @@ function listSysDir(path) {
 function readBattery() {
 	let percentage = null;
 	let charging = false;
+	let full = false;
 
 	for (const name of listSysDir('/sys/class/power_supply')) {
 		const base = `/sys/class/power_supply/${name}`;
@@ -220,11 +234,12 @@ function readBattery() {
 			percentage = Math.max(0, Math.min(100, Math.round(capacity)));
 		};
 
-		charging = status === 'charging' || status === 'full';
+		charging = status === 'charging';
+		full = status === 'full' || (charging && percentage === 100);
 		break;
 	};
 
-	return {percentage, charging};
+	return {percentage, charging, full};
 };
 
 function readTemperature() {
@@ -330,7 +345,7 @@ function readMemory() {
 // laptop's own vitals (chip temperature, battery, CPU load and RAM usage).
 const MochiFace = GObject.registerClass(
 	class MochiFace extends St.DrawingArea {
-		_init(color, theme, animate, dev, onStatus, thresholds, printer) {
+		_init(color, theme, animate, dev, onStatus, thresholds, printer, media, weather) {
 			super._init({
 				style_class: 'widget-bambu-mochi',
 				x_expand: true,
@@ -338,6 +353,7 @@ const MochiFace = GObject.registerClass(
 				x_align: Clutter.ActorAlign.FILL,
 				y_align: Clutter.ActorAlign.FILL,
 				accessible_name: _('Printer status face'),
+				reactive: true,
 			});
 
 			this._color = color;
@@ -347,21 +363,37 @@ const MochiFace = GObject.registerClass(
 			this._onStatus = onStatus || null;
 			this._thresholds = normalizeThresholds(thresholds);
 			this._printer = printer || null;
+			this._media = media || null;
+			this._weather = weather || null;
 			this._timerId = 0;
-			this._timeline = null;
-			this._newFrameId = 0;
+			this._idleTimerId = 0;
+			this._cursorTimerId = 0;
 			this._lastAdvance = 0;
+			this._lastStatsRead = 0;
 			this._frame = 0;
 			this._visualChanged = true;
+			this._idleSleeping = false;
+			this._cursorLookX = 0;
+			this._cursorLookY = 0;
+			this._cursorTargetX = 0;
+			this._cursorTargetY = 0;
+			this._cursorNearby = false;
+			this._notificationUntil = 0;
+			this._notificationId = 0;
+			this._gazeX = 0;
+			this._gazeY = 0;
+			this._blinkOpen = 1;
 			this._temp = null;
 			this._load = null;
 			this._ram = null;
 			this._battery = null;
 			this._charging = false;
+			this._batteryFull = false;
 			this._mood = 'chill';
 			this._active = [];
 			this._nextBlink = 0;
 			this._blinkUntil = 0;
+			this._pokeUntil = 0;
 			this._tickDelay = IDLE_TICK_MS;
 			this._lookUntil = 0;
 			this._smileUntil = 0;
@@ -369,6 +401,10 @@ const MochiFace = GObject.registerClass(
 			this._lookY = 0;
 			this._devIndex = -1;
 			this._devSwitchAt = 0;
+			this._lastPointerX = null;
+			this._lastPointerY = null;
+			this._lastDevStatus = null;
+			this._timersRunning = false;
 
 			this._readStats();
 			this._mood = this._resolveMood(this._now());
@@ -377,25 +413,36 @@ const MochiFace = GObject.registerClass(
 			if (animate) {
 				this._scheduleBlink(this._now());
 				this._lastAdvance = this._now();
-				this._timeline = new Clutter.Timeline({
-					duration: 1000,
-					repeat_count: -1,
-					actor: this,
-				});
-				this._newFrameId = this._timeline.connect('new-frame', () => this._onFrame());
-				this._timeline.start();
+				this._lastStatsRead = this._now();
+
+				if (this._animationsOn) {
+					this._scheduleTick();
+					this._startIdleMonitor();
+					this._startCursorTracking();
+					this._startNotificationWatch();
+					this._timersRunning = true;
+				};
 			};
 
-			this.connect('notify::visible', () => {
-				if (!this._timeline) {
-					return;
+			this.connect('notify::visible', () => this._syncAnimationTimers());
+			this.connect('notify::mapped', () => {
+				this._lastPointerX = null;
+				this._lastPointerY = null;
+				this._syncAnimationTimers();
+			});
+
+			this.connect('button-press-event', () => {
+				this._pokeUntil = this._now() + 0.3;
+
+				if (this._timerId) {
+					GLib.source_remove(this._timerId);
+					this._timerId = 0;
 				};
 
-				if (this.visible && this.mapped && this._animationsOn) {
-					this._timeline.start();
-				} else {
-					this._timeline.stop();
-				};
+				this.queue_repaint();
+				this._scheduleTick();
+				// Let the widget below start a drag in edit mode.
+				return Clutter.EVENT_PROPAGATE;
 			});
 
 			this.connect('destroy', this._onDestroy.bind(this));
@@ -426,6 +473,14 @@ const MochiFace = GObject.registerClass(
 		};
 
 		_readStats() {
+			const previous = {
+				temp: this._temp,
+				load: this._load,
+				ram: this._ram,
+				battery: this._battery,
+				charging: this._charging,
+				full: this._batteryFull,
+			};
 			const battery = readBattery();
 
 			this._temp = readTemperature();
@@ -433,6 +488,16 @@ const MochiFace = GObject.registerClass(
 			this._ram = readMemory();
 			this._battery = battery.percentage;
 			this._charging = battery.charging;
+			this._batteryFull = battery.full;
+
+			const rounded = value => value === null || value === undefined ? null : Math.round(value);
+
+			return rounded(previous.temp) !== rounded(this._temp) ||
+				previous.load !== this._load ||
+				previous.ram !== this._ram ||
+				previous.battery !== this._battery ||
+				previous.charging !== this._charging ||
+				previous.full !== this._batteryFull;
 		};
 
 		devStatus() {
@@ -452,7 +517,14 @@ const MochiFace = GObject.registerClass(
 		};
 
 		_notifyStatus() {
-			this._onStatus?.(this.devStatus());
+			const status = this.devStatus();
+
+			if (status === this._lastDevStatus) {
+				return;
+			};
+
+			this._lastDevStatus = status;
+			this._onStatus?.(status);
 		};
 
 		_conditions() {
@@ -462,11 +534,24 @@ const MochiFace = GObject.registerClass(
 				ram: this._ram,
 				battery: this._battery,
 				charging: this._charging,
+				full: this._batteryFull,
 			}, this._thresholds);
 			const printMood = this._printer ? printerMood(this._printer.state) : null;
 
 			if (printMood) {
 				active.push(printMood);
+			};
+
+			// Music playing → dancing
+			if (this._media?.view?.playback === 'Playing') {
+				active.push('dancing');
+			};
+
+			// Weather reaction
+			const sky = weatherMood(this._weather?.icon);
+
+			if (sky) {
+				active.push(sky);
 			};
 
 			return active;
@@ -500,7 +585,15 @@ const MochiFace = GObject.registerClass(
 				};
 			};
 
-			return this._selectMood();
+			const mood = this._selectMood();
+			const hour = new Date().getHours();
+
+			if ((this._idleSleeping || hour >= 22 || hour < 6) && restingMood(mood) === 'sleepy') {
+				this._active = [];
+				return 'sleepy';
+			};
+
+			return mood;
 		};
 
 		_scheduleBlink(now) {
@@ -515,25 +608,78 @@ const MochiFace = GObject.registerClass(
 				now >= this._smileUntil;
 		};
 
-		_onFrame() {
-			if (!this.get_parent() || !this.mapped) {
-				return;
-			};
+		_scheduleTick() {
+			const now = this._now();
+			const poking = now < this._pokeUntil;
+			const delay = poking
+				? ACTIVE_TICK_MS
+				: ((this._idleTick() || this._idleSleeping)
+					? IDLE_TICK_MS
+					: (AMBIENT_MOODS.includes(this._mood) ? AMBIENT_TICK_MS : ACTIVE_TICK_MS));
+
+			this._tickDelay = delay * this._slowDownFactor;
 
 			if (!this._animationsOn) {
 				return;
 			};
 
-			const now = this._now();
+			this._timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.round(this._tickDelay), () => {
+				this._timerId = 0;
 
-			if (now - this._lastAdvance >= this._tickDelay / 1000) {
+				if (!this.get_parent() || !this.mapped || !this.visible) {
+					this._timersRunning = false;
+					return GLib.SOURCE_REMOVE;
+				};
+
+				if (!this._animationsOn) {
+					this._timersRunning = false;
+					return GLib.SOURCE_REMOVE;
+				};
+
 				this._advance();
-				this._lastAdvance = now;
-				this._tickDelay = (this._idleTick() ? IDLE_TICK_MS : ACTIVE_TICK_MS) * this._slowDownFactor;
+				this._lastAdvance = this._now();
 
 				if (this._visualChanged) {
 					this.queue_repaint();
 				};
+
+				this._scheduleTick();
+				return GLib.SOURCE_REMOVE;
+			});
+		};
+
+		_syncAnimationTimers() {
+			if (!this._animate) {
+				return;
+			};
+
+			const running = this._animationsOn && this.visible && this.mapped && this.get_parent();
+
+			if (running === this._timersRunning) {
+				return;
+			};
+
+			this._timersRunning = running;
+
+			if (running) {
+				if (!this._timerId) {
+					this._scheduleTick();
+				};
+
+				this._startIdleMonitor();
+				this._startCursorTracking();
+				this._startNotificationWatch();
+				return;
+			};
+
+			if (this._timerId) {
+				GLib.source_remove(this._timerId);
+				this._timerId = 0;
+			};
+
+			if (this._cursorTimerId) {
+				GLib.source_remove(this._cursorTimerId);
+				this._cursorTimerId = 0;
 			};
 		};
 
@@ -541,14 +687,23 @@ const MochiFace = GObject.registerClass(
 
 		_advance() {
 			const now = this._now();
-
 			this._frame++;
 			let changed = false;
 
-			if (this._frame % 16 === 0) {
-				this._readStats();
-				this._notifyStatus();
+			if (this._notificationUntil > 0 && now >= this._notificationUntil) {
+				this._notificationUntil = 0;
+				this._lookY = 0;
 				changed = true;
+			};
+
+			let statsChanged = false;
+
+			if (now - this._lastStatsRead >= 2) {
+				statsChanged = this._readStats();
+				this._lastStatsRead = now;
+				if (statsChanged) {
+					changed = true;
+				};
 			};
 
 			const prevMood = this._mood;
@@ -557,105 +712,323 @@ const MochiFace = GObject.registerClass(
 				changed = true;
 			};
 
+			if (statsChanged || this._mood !== prevMood) {
+				this._notifyStatus();
+			};
+
 			if (this._mood === 'chill') {
-				if (now >= this._nextBlink) {
-					this._blinkUntil = now + 0.14;
-					this._scheduleBlink(now);
-					changed = true;
+				// Dasai saccades: target gaze changes every ~3s, eased
+				if (!this._cursorNearby && this._notificationUntil <= now) {
+					const slot = Math.floor(now / 3) % 3;
+					const gtarget = slot === 0 ? -0.5 : (slot === 1 ? 0.5 : 0);
+					const prevGaze = this._gazeX;
+					this._gazeX += (gtarget - this._gazeX) * 0.2;
+					if (Math.abs(this._gazeX - prevGaze) > 0.01) {
+						changed = true;
+					};
+					this._lookX = this._gazeX;
 				};
 
-				if (now >= this._lookUntil) {
-					this._lookX = Math.random() * 2 - 1;
-					this._lookY = Math.random() * 2 - 1;
-					this._lookUntil = now + 1 + Math.random() * 2;
+				// Dasai cosine blink profile: 220ms, period 3.4s, double-blink every 5th cycle
+				const ph = (now * 1000) % 3400;
+				let open = 1.0;
+				if (ph < 220) {
+					open = 0.5 - 0.5 * Math.cos(2 * Math.PI * ph / 220);
+				} else if (Math.floor(now * 1000 / 3400) % 5 === 4) {
+					const ph2 = ph - 300;
+					if (ph2 >= 0 && ph2 < 220) {
+						open = 0.5 - 0.5 * Math.cos(2 * Math.PI * ph2 / 220);
+					};
+				};
+				if (Math.abs(open - this._blinkOpen) > 0.05) {
 					changed = true;
 				};
+				this._blinkOpen = open;
 
 				if (now >= this._smileUntil && Math.random() < 0.02 * (this._tickDelay / ACTIVE_TICK_MS)) {
 					this._smileUntil = now + 1.2;
 					changed = true;
 				};
 			} else {
+				this._gazeX = 0;
+				this._lookX = 0;
+				this._blinkOpen = 1;
+
 				if (this._blinkUntil !== 0) {
 					this._blinkUntil = 0;
 					changed = true;
 				};
 
-				if (this._lookX !== 0 || this._lookY !== 0) {
+				if (!this._cursorNearby && (this._lookX !== 0 || this._lookY !== 0)) {
 					this._lookX = 0;
 					this._lookY = 0;
 					changed = true;
 				};
 			};
 
-			this._visualChanged = changed || !this._idleTick();
+			if (this._notificationUntil > now) {
+				this._lookY = -1;
+			};
+
+			this._visualChanged = changed || (!this._idleTick() && !this._idleSleeping);
 		};
 
 		_onDestroy() {
-			if (this._newFrameId && this._timeline) {
-				this._timeline.disconnect(this._newFrameId);
-				this._newFrameId = 0;
-			};
-
-			if (this._timeline) {
-				this._timeline.stop();
-				delete this._timeline;
-				this._timeline = null;
-			};
-
 			if (this._timerId) {
 				GLib.source_remove(this._timerId);
 				this._timerId = 0;
 			};
+
+			if (this._idleTimerId) {
+				GLib.source_remove(this._idleTimerId);
+				this._idleTimerId = 0;
+			};
+
+			if (this._cursorTimerId) {
+				GLib.source_remove(this._cursorTimerId);
+				this._cursorTimerId = 0;
+			};
+
+			if (this._notificationId) {
+				Main.messageTray.disconnect(this._notificationId);
+				this._notificationId = 0;
+			};
+		};
+
+		_startIdleMonitor() {
+			if (this._idleTimerId) {
+				return;
+			};
+
+			this._idleTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
+				if (!this.get_parent()) {
+					this._idleTimerId = 0;
+					return GLib.SOURCE_REMOVE;
+				};
+
+				try {
+					const bus = Gio.DBus.session;
+					bus.call(
+						'org.gnome.Mutter.IdleMonitor',
+						'/org/gnome/Mutter/IdleMonitor/Core',
+						'org.gnome.Mutter.IdleMonitor',
+						'GetIdletime',
+						null,
+						null,
+						Gio.DBusCallFlags.NONE,
+						-1,
+						null,
+						(connection, result) => {
+							try {
+								const reply = connection.call_finish(result);
+								const [idletime] = reply.deep_unpack();
+								this._idleSleeping = idletime >= 300000;
+							} catch (error) {
+								// ignore
+							};
+						}
+					);
+				} catch (error) {
+					// ignore
+				};
+
+				return GLib.SOURCE_CONTINUE;
+			});
+		};
+
+		_startCursorTracking() {
+			if (this._cursorTimerId) {
+				return;
+			};
+
+			this._cursorTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+				if (!this.get_parent() || !this.mapped || !this.visible) {
+					this._cursorTimerId = 0;
+					this._timersRunning = false;
+					return GLib.SOURCE_REMOVE;
+				};
+
+				if (!this._animationsOn) {
+					return GLib.SOURCE_CONTINUE;
+				};
+
+				try {
+					const [px, py] = global.get_pointer();
+
+					if (px !== this._lastPointerX || py !== this._lastPointerY) {
+						this._lastPointerX = px;
+						this._lastPointerY = py;
+
+						const [wx, wy] = this.get_transformed_position();
+						const [ww, wh] = this.get_transformed_size();
+						const cx = wx + ww / 2;
+						const cy = wy + wh / 2;
+						const dx = (px - cx) / (ww || 1);
+						const dy = (py - cy) / (wh || 1);
+
+						if (Math.hypot(dx, dy) >= 3) {
+							if (this._cursorNearby) {
+								this._cursorNearby = false;
+								if (this._mood === 'chill') {
+									this._lookX = this._gazeX;
+									this._lookY = 0;
+									this.queue_repaint();
+								};
+							};
+						} else {
+							this._cursorNearby = true;
+							this._cursorTargetX = Math.max(-1, Math.min(1, dx * 2));
+							this._cursorTargetY = Math.max(-1, Math.min(1, dy * 2));
+						};
+					};
+
+					if (!this._cursorNearby) {
+						return GLib.SOURCE_CONTINUE;
+					};
+
+					// Lerp toward the last pointer target even after the cursor stops
+					// moving, but only repaint while the eased look is still changing.
+					this._cursorLookX += (this._cursorTargetX - this._cursorLookX) * 0.15;
+					this._cursorLookY += (this._cursorTargetY - this._cursorLookY) * 0.15;
+
+					if (Math.abs(this._lookX - this._cursorLookX) > 0.01 ||
+						Math.abs(this._lookY - this._cursorLookY) > 0.01) {
+						this._lookX = this._cursorLookX;
+						this._lookY = this._cursorLookY;
+						this.queue_repaint();
+					};
+				} catch (error) {
+					// ignore
+				};
+
+				return GLib.SOURCE_CONTINUE;
+			});
+		};
+
+		_startNotificationWatch() {
+			if (this._notificationId) {
+				return;
+			};
+
+			this._notificationId = Main.messageTray.connect('queue-changed', () => {
+				// Also emitted when a notification leaves the queue.
+				if (Main.messageTray.queueCount === 0) {
+					return;
+				};
+
+				this._notificationUntil = this._now() + 2;
+				this._lookY = -1;
+				this.queue_repaint();
+			});
 		};
 
 		_eye(cr, cx, cy, eyeW, eyeH, mode, rgb, ink, now) {
+			const w = eyeW * 2;
+			const h = eyeH;
+			const hw = w / 2;
+			const hh = h / 2;
+			const r = Math.max(2, Math.min(w, h) * 0.28);
+
+			// Determine lidTop, tilt, lidBot based on mode + blink
+			let lidTop = 0;
+			let tilt = 0;
+			let lidBot = 0;
+
 			if (mode === 'closed') {
 				cr.newPath();
-				roundedRect(cr, cx - eyeW * 0.62, cy - eyeW * 0.18, eyeW * 1.24, eyeW * 0.36, eyeW * 0.18);
-				cr.setSourceRGBA(...rgb, 1);
-				cr.fill();
-				return;
-			};
-
-			if (mode === 'happy') {
-				cr.newPath();
+				cr.setLineWidth(Math.max(2, h * 0.09));
 				cr.setLineCap(1);
-				cr.setLineWidth(eyeW * 0.55);
-				cr.arc(cx, cy + eyeH * 0.22, eyeW, Math.PI * 1.12, Math.PI * 1.88);
+				cr.moveTo(cx - hw * 0.75, cy);
+				cr.lineTo(cx + hw * 0.75, cy);
 				cr.setSourceRGBA(...rgb, 1);
 				cr.stroke();
 				return;
-			};
-
-			if (mode === 'strain') {
-				const eh = eyeH * 0.64;
-
+			} else if (mode === 'happy') {
+				lidBot = 0.45;
+			} else if (mode === 'star') {
+				// star eyes: draw star instead
+				const sr = Math.min(w, h) * 0.45;
 				cr.newPath();
-				roundedRect(cr, cx - eyeW / 2, cy - eh / 2, eyeW, eh, eyeW / 2);
+				for (let i = 0; i < 5; i++) {
+					const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+					const x = cx + Math.cos(angle) * sr;
+					const y = cy + Math.sin(angle) * sr;
+					if (i === 0) cr.moveTo(x, y);
+					else cr.lineTo(x, y);
+				};
+				cr.closePath();
 				cr.setSourceRGBA(...rgb, 1);
 				cr.fill();
-
-				cr.newPath();
-				cr.arc(cx, cy - eh * 0.1, Math.min(eyeW, eh) * 0.18, 0, Math.PI * 2);
-				cr.setSourceRGBA(...hexToRgbaArray(ink, 0.92));
-				cr.fill();
 				return;
+			} else if (mode === 'strain') {
+				lidTop = 0.35;
+				lidBot = 0;
+			} else if (mode === 'dizzy') {
+				tilt = Math.sin(now * 6) * 3;
+				lidTop = 0.1;
 			};
 
+			// Apply cosine blink profile: _blinkOpen 0..1
+			if (this._blinkOpen < 1) {
+				lidTop = Math.max(lidTop, 1 - this._blinkOpen);
+			};
+
+			// Rounded-rect body
 			cr.newPath();
-			roundedRect(cr, cx - eyeW / 2, cy - eyeH / 2, eyeW, eyeH, eyeW / 2);
+			cr.moveTo(cx - hw + r, cy - hh);
+			cr.lineTo(cx + hw - r, cy - hh);
+			cr.arc(cx + hw - r, cy - hh + r, r, -Math.PI / 2, 0);
+			cr.lineTo(cx + hw, cy + hh - r);
+			cr.arc(cx + hw - r, cy + hh - r, r, 0, Math.PI / 2);
+			cr.lineTo(cx - hw + r, cy + hh);
+			cr.arc(cx - hw + r, cy + hh - r, r, Math.PI / 2, Math.PI);
+			cr.lineTo(cx - hw, cy - hh + r);
+			cr.arc(cx - hw + r, cy - hh + r, r, Math.PI, -Math.PI / 2);
+			cr.closePath();
 			cr.setSourceRGBA(...rgb, 1);
 			cr.fill();
 
-			const dizzy = mode === 'dizzy';
-			const hx = dizzy ? Math.cos(now * 9) * eyeW * 0.28 : -eyeW * 0.16;
-			const hy = dizzy ? Math.sin(now * 8) * eyeH * 0.26 : -eyeH * 0.24;
+			// lidTop: cut from top
+			if (lidTop > 0.01) {
+				const cut = Math.round(h * lidTop) + 1;
+				cr.save();
+				cr.rectangle(cx - hw - 1, cy - hh - 1, w + 2, cut);
+				cr.clip();
+				cr.setOperator(0); // CAIRO_OPERATOR_CLEAR
+				cr.paint();
+				cr.setOperator(2); // CAIRO_OPERATOR_OVER
+				cr.restore();
+			};
 
-			cr.newPath();
-			cr.arc(cx + hx, cy + hy, Math.min(eyeW, eyeH) * 0.26, 0, Math.PI * 2);
-			cr.setSourceRGBA(...hexToRgbaArray(ink, 0.9));
-			cr.fill();
+			// tilt: brow
+			if (tilt > 0.5 || tilt < -0.5) {
+				const t = Math.abs(tilt);
+				const inner = tilt > 0;
+				const xi = (inner ? 1 : -1) * (hw + 1) + cx;
+				cr.save();
+				cr.newPath();
+				cr.moveTo(cx - hw - 1, cy - hh - 1);
+				cr.lineTo(cx + hw + 1, cy - hh - 1);
+				cr.lineTo(xi, cy - hh + t);
+				cr.closePath();
+				cr.setOperator(0);
+				cr.fill();
+				cr.setOperator(2);
+				cr.restore();
+			};
+
+			// lidBot: bottom crescent (smile)
+			if (lidBot > 0.01) {
+				const R = Math.round(w * 0.75);
+				const yb = cy + hh - Math.round(h * lidBot);
+				cr.save();
+				cr.arc(cx, yb + R, R, 0, Math.PI * 2);
+				cr.setOperator(0);
+				cr.fill();
+				cr.setOperator(2);
+				cr.restore();
+			};
+
 		};
 
 		_mouth(cr, cx, cy, radius, mode, rgb) {
@@ -947,6 +1320,16 @@ const MochiFace = GObject.registerClass(
 			cr.save();
 			cr.translate(0, bob);
 
+			if (now < this._pokeUntil && this._animationsOn) {
+				const pokeProgress = 1 - (this._pokeUntil - now) / 0.3;
+				const squash = 1 - 0.15 * Math.sin(pokeProgress * Math.PI);
+				const stretch = 1 + 0.1 * Math.sin(pokeProgress * Math.PI);
+
+				cr.translate(0.5 * w, 0.5 * h);
+				cr.scale(stretch, squash);
+				cr.translate(-0.5 * w, -0.5 * h);
+			};
+
 			if (active.includes('overload') && this._animationsOn) {
 				const pulse = 1 + Math.sin(now * 3.2) * 0.035;
 
@@ -968,6 +1351,22 @@ const MochiFace = GObject.registerClass(
 			};
 
 			if (active.includes('charging') && this._animationsOn) {
+				// Lightning bolt
+				const boltAlpha = 0.7 + 0.3 * Math.sin(now * 6);
+				const bx = 0.5 * w;
+				const by = 0.12 * h;
+				const bs = 0.06 * h;
+
+				cr.newPath();
+				cr.moveTo(bx - bs * 0.3, by);
+				cr.lineTo(bx + bs * 0.1, by + bs * 0.5);
+				cr.lineTo(bx - bs * 0.1, by + bs * 0.5);
+				cr.lineTo(bx + bs * 0.3, by + bs);
+				cr.setLineWidth(Math.max(1.5, 0.012 * h));
+				cr.setLineCap(1);
+				cr.setSourceRGBA(...hexToRgb('#ffd700'), boltAlpha);
+				cr.stroke();
+
 				for (let i = 0; i < 3; i++) {
 					const phase = (now * 0.6 + i / 3) % 1;
 					const alpha = Math.sin(phase * Math.PI);
@@ -975,6 +1374,18 @@ const MochiFace = GObject.registerClass(
 					const sy = (0.18 + (i % 2) * 0.12) * h;
 
 					this._sparkle(cr, sx, sy, 0.05 * h, Math.max(0, alpha), rgb);
+				};
+			};
+
+			if (active.includes('full') && this._animationsOn) {
+				// Content sparkles (green, gentle)
+				for (let i = 0; i < 3; i++) {
+					const phase = (now * 0.4 + i / 3) % 1;
+					const alpha = Math.sin(phase * Math.PI) * 0.7;
+					const sx = (0.25 + i * 0.25) * w;
+					const sy = (0.15 + (i % 2) * 0.1) * h;
+
+					this._sparkle(cr, sx, sy, 0.04 * h, Math.max(0, alpha), hexToRgb('#4caf50'));
 				};
 			};
 
@@ -1001,6 +1412,81 @@ const MochiFace = GObject.registerClass(
 				};
 			};
 
+			if (active.includes('dancing') && this._animationsOn) {
+				// Floating music notes
+				for (let i = 0; i < 3; i++) {
+					const phase = (now * 0.8 + i / 3) % 1;
+					const alpha = Math.sin(phase * Math.PI) * 0.8;
+					const nx = (0.2 + i * 0.3) * w;
+					const ny = (0.12 - phase * 0.25) * h;
+
+					cr.newPath();
+					cr.arc(nx, ny, 0.025 * h, 0, Math.PI * 2);
+					cr.setSourceRGBA(...hexToRgb('#9c27b0'), Math.max(0, alpha));
+					cr.fill();
+
+					// Note stem
+					cr.newPath();
+					cr.setLineWidth(Math.max(1, 0.008 * h));
+					cr.moveTo(nx + 0.025 * h, ny);
+					cr.lineTo(nx + 0.025 * h, ny - 0.06 * h);
+					cr.setSourceRGBA(...hexToRgb('#9c27b0'), Math.max(0, alpha));
+					cr.stroke();
+				};
+			};
+
+			if (active.includes('rainy') && this._animationsOn) {
+				// Raindrops
+				for (let i = 0; i < 5; i++) {
+					const phase = (now * 1.2 + i * 0.2) % 1;
+					const alpha = Math.sin(phase * Math.PI) * 0.6;
+					const rx = (0.1 + i * 0.2) * w;
+					const ry = (0.1 + phase * 0.7) * h;
+
+					cr.newPath();
+					cr.setLineWidth(Math.max(1, 0.006 * h));
+					cr.moveTo(rx, ry);
+					cr.lineTo(rx - 0.01 * w, ry + 0.04 * h);
+					cr.setSourceRGBA(...hexToRgb('#42a5f5'), Math.max(0, alpha));
+					cr.stroke();
+				};
+
+				// Umbrella
+				const ux = 0.5 * w;
+				const uy = 0.08 * h;
+				const ur = 0.12 * h;
+
+				cr.newPath();
+				cr.arc(ux, uy + ur * 0.3, ur, Math.PI, Math.PI * 2);
+				cr.setSourceRGBA(...hexToRgb('#42a5f5'), 0.8);
+				cr.fill();
+			};
+
+			if (active.includes('sunny') && this._animationsOn) {
+				// Sun rays
+				const sx = 0.85 * w;
+				const sy = 0.12 * h;
+				const sr = 0.05 * h;
+
+				cr.newPath();
+				cr.arc(sx, sy, sr, 0, Math.PI * 2);
+				cr.setSourceRGBA(...hexToRgb('#ffeb3b'), 0.9);
+				cr.fill();
+
+				for (let i = 0; i < 8; i++) {
+					const angle = (i / 8) * Math.PI * 2 + now * 0.5;
+					const inner = sr * 1.3;
+					const outer = sr * 2;
+
+					cr.newPath();
+					cr.moveTo(sx + Math.cos(angle) * inner, sy + Math.sin(angle) * inner);
+					cr.lineTo(sx + Math.cos(angle) * outer, sy + Math.sin(angle) * outer);
+					cr.setLineWidth(Math.max(1, 0.006 * h));
+					cr.setSourceRGBA(...hexToRgb('#ffeb3b'), 0.6);
+					cr.stroke();
+				};
+			};
+
 			if ((critical || active.includes('error')) && this._animationsOn) {
 				this._alarm(cr, w, h, now, rgb);
 			};
@@ -1024,20 +1510,21 @@ const MochiFace = GObject.registerClass(
 			};
 		};
 
-		_resolveEyeMode(mood, blink) {
+		_resolveEyeMode(mood) {
 			if (mood === 'sleepy') return 'closed';
-			if (mood === 'charging' || mood === 'done') return 'happy';
-			if (mood === 'busy' || mood === 'error') return 'dizzy';
+			if (this._blinkOpen < 0.3) return 'closed';
+			if (mood === 'charging' || mood === 'full' || mood === 'dancing' || mood === 'sunny') return 'happy';
+			if (mood === 'done') return 'star';
+			if (mood === 'busy' || mood === 'error' || mood === 'rainy') return 'dizzy';
 			if (mood === 'overload' || mood === 'paused') return 'strain';
-			if (blink) return 'closed';
 			return 'open';
 		};
 
 		_resolveMouthMode(mood, now) {
 			if (mood === 'hot') return 'open';
 			if (mood === 'sleepy' || mood === 'paused') return 'wave';
-			if (mood === 'charging' || mood === 'printing' || mood === 'done') return 'smile';
-			if (mood === 'busy' || mood === 'overload' || mood === 'error') return 'open';
+			if (mood === 'charging' || mood === 'printing' || mood === 'done' || mood === 'full' || mood === 'dancing' || mood === 'sunny') return 'smile';
+			if (mood === 'busy' || mood === 'overload' || mood === 'error' || mood === 'rainy') return 'open';
 			return now < this._smileUntil ? 'smile' : 'flat';
 		};
 
@@ -1079,18 +1566,23 @@ const MochiFace = GObject.registerClass(
 			const catchInk = contrastInk(baseColor, this._theme?.text);
 			let bob = 0;
 
-			if (this._animationsOn && active.includes('sleepy')) {
-				bob = Math.sin(now * 2) * 0.02 * h;
-			} else if (this._animationsOn && active.includes('printing')) {
-				bob = Math.sin(now * 3) * 0.008 * h;
+			if (this._animationsOn) {
+				// Gentle breathing bob, always present (EMO/Cozmo style)
+				bob += Math.sin(now * 1.6) * 0.003 * h;
 			};
 
-			const blink = this._animationsOn && now < this._blinkUntil;
+			if (this._animationsOn && active.includes('sleepy')) {
+				bob += Math.sin(now * 2) * 0.02 * h;
+			} else if (this._animationsOn && active.includes('printing')) {
+				bob += Math.sin(now * 3) * 0.008 * h;
+			} else if (this._animationsOn && active.includes('dancing')) {
+				bob += Math.sin(now * 4) * 0.015 * h;
+			};
 
 			this._applyFaceTransforms(cr, w, h, now, active, stress, bob);
 
 			const eyeH = Math.min(0.42 * h, 0.92 * w);
-			const eyeW = eyeH * 0.58;
+			const eyeW = eyeH * 0.5;
 			const eyeY = 0.45 * h + this._lookY * eyeH * 0.07 - (active.includes('hot') ? 0.02 * h : 0);
 			const leftX = 0.32 * w + this._lookX * eyeW * 0.22;
 			const rightX = 0.68 * w + this._lookX * eyeW * 0.22;
@@ -1099,7 +1591,7 @@ const MochiFace = GObject.registerClass(
 
 			this._drawEffects(cr, w, h, now, active, rgb, critical);
 
-			const eyeMode = this._resolveEyeMode(mood, blink);
+			const eyeMode = this._resolveEyeMode(mood);
 			this._eye(cr, leftX, eyeY, eyeW, eyeH, eyeMode, rgb, catchInk, now);
 			this._eye(cr, rightX, eyeY, eyeW, eyeH, eyeMode, rgb, catchInk, now);
 
@@ -1126,14 +1618,14 @@ function addCenteredHint(body, createLabel, theme, text) {
 	body.add_child(new St.Widget({y_expand: true}));
 };
 
-function buildOfflineScene({body, createLabel, theme, animate, color, caption, dev, thresholds, printer}) {
+function buildOfflineScene({body, createLabel, theme, animate, color, caption, dev, thresholds, printer, media, weather}) {
 	let statusLabel = null;
 	let captionLabel = null;
 	const face = new MochiFace(color, theme, animate, dev, text => {
 		if (statusLabel) {
 			statusLabel.text = text;
 		};
-	}, thresholds, printer);
+	}, thresholds, printer, media, weather);
 
 	body.add_child(face);
 
@@ -1399,7 +1891,7 @@ function faceToken(settings, animate) {
 };
 
 function buildFaceScene(params, printer) {
-	const {body, createLabel, theme, bambu, settings, animate} = params;
+	const {body, createLabel, theme, bambu, settings, animate, media, weather} = params;
 
 	const {face, captionLabel} = buildOfflineScene({
 		body,
@@ -1421,6 +1913,8 @@ function buildFaceScene(params, printer) {
 			ram: settings.get_int('bambu-high-ram'),
 		},
 		printer,
+		media,
+		weather,
 	});
 
 	body._bambuScene = 'face';
@@ -1444,7 +1938,7 @@ export function render(params) {
 
 	const printer = widget._bambuFaceRef ??= {state: null};
 
-	printer.state = bambu?.status?.job?.state ?? null;
+	printer.state = bambu?.status?.connected === true ? (bambu?.status?.job?.state ?? null) : null;
 
 	if (kind === 'face') {
 		buildFaceScene(params, printer);
@@ -1459,7 +1953,7 @@ export function render(params) {
 };
 
 export function reconcile(params) {
-	const {body, bambu, settings, widget, animate} = params;
+	const {body, bambu, settings, widget, animate, media, weather} = params;
 	const keepFace = sceneKind(bambu, settings) === 'face' &&
 		body._bambuScene === 'face' &&
 		body._bambuFace &&
@@ -1468,7 +1962,13 @@ export function reconcile(params) {
 	if (keepFace) {
 		const printer = widget._bambuFaceRef ??= {state: null};
 
-		printer.state = bambu?.status?.job?.state ?? null;
+		printer.state = bambu?.status?.connected === true ? (bambu?.status?.job?.state ?? null) : null;
+
+		if (body._bambuFace) {
+			body._bambuFace._media = media || body._bambuFace._media;
+			body._bambuFace._weather = weather || body._bambuFace._weather;
+			body._bambuFace._syncAnimationTimers();
+		};
 
 		if (body._bambuCaption) {
 			body._bambuCaption.text = faceCaption(
