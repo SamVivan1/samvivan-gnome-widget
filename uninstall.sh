@@ -4,7 +4,6 @@ set -euo pipefail
 
 EXT="desktop-widget@samvivan"
 EXT_DIR="${HOME}/.local/share/gnome-shell/extensions/${EXT}"
-SCHEMA="org.gnome.shell.extensions.desktop-widget"
 DCONF_PATH="/org/gnome/shell/extensions/desktop-widget/"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/desktop-widget"
 

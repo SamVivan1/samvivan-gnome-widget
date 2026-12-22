@@ -11,12 +11,11 @@ so the local MQTT broker accepts the ``bblp`` / access-code login.
 from __future__ import annotations
 
 import copy
-import io
 import logging
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, BinaryIO
 
 try:
     import bambulabs_api as bl
@@ -205,7 +204,7 @@ class BambuClient:
                 raise ControlError(502, f"printer rejected {action}")
             _LOGGER.info("control: %s", action)
 
-    def start_print_file(self, data: bytes, name: str, plate: int = 1,
+    def start_print_file(self, file: BinaryIO, name: str, plate: int = 1,
                          use_ams: bool = False, ams_slot: int | None = None,
                          options: PrintOptions = PrintOptions()) -> None:
         """Upload a sliced ``.gcode.3mf`` over FTPS and start it. ``name`` is already sanitized."""
@@ -225,9 +224,12 @@ class BambuClient:
             if printer is None:
                 raise ControlError(503, "printer is not connected")
             try:
-                printer.upload_file(io.BytesIO(data), name)
+                reply = printer.upload_file(file, name)
             except Exception as error:
                 raise ControlError(502, f"upload failed: {error}") from error
+            # bambulabs_api logs FTP errors and returns None instead of raising.
+            if not str(reply or "").startswith("2"):
+                raise ControlError(502, "upload failed: the printer did not confirm the file")
             try:
                 # Same publish path bambulabs_api uses for its own commands.
                 ok = printer.mqtt_client._PrinterMQTTClient__publish_command(payload)
@@ -501,7 +503,7 @@ def _empty_snapshot() -> dict[str, Any]:
     return {
         "printer": {"name": "Bambu Lab", "model": "", "online": False, "wifi": None},
         "job": {
-            "state": "IDLE",
+            "state": "UNKNOWN",
             "file": "",
             "progress": None,
             "remaining_min": None,

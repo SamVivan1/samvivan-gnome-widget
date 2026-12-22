@@ -37,7 +37,7 @@ def test_empty_snapshot_matches_the_widget_contract():
     snapshot = _empty_snapshot()
 
     assert snapshot["printer"]["online"] is False
-    assert snapshot["job"]["state"] == "IDLE"
+    assert snapshot["job"]["state"] == "UNKNOWN"
     assert snapshot["job"]["progress"] is None
     assert snapshot["temperatures"]["nozzle"] is None
     assert snapshot["filament"] == {"ams": [], "active": None}

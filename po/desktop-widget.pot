@@ -1,15 +1,15 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR desktop-widget@samvivan
-# This file is distributed under the same license as the desktop-widget package.
+# This file is distributed under the same license as the Desktop Widget package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: desktop-widget 1.0.0\n"
-"Report-Msgid-Bugs-To: https://github.com/SamVivan1/samvivan-gnome-widget/issues\n"
-"POT-Creation-Date: 2026-10-16 00:00+0000\n"
-"PO-Revision-Date: YEAR-MO-DA-HO-MI+ZONE\n"
+"Project-Id-Version: Desktop Widget 1.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 21:30+0700\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -17,975 +17,1051 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:162
+#: extension.js:164
 msgid "Printer connected"
 msgstr ""
 
-#: extension.js:164
+#: extension.js:166
 msgid "Printer disconnected"
 msgstr ""
 
-#: extension.js:169
+#: extension.js:171
 msgid "Print resumed"
 msgstr ""
 
-#: extension.js:169
+#: extension.js:171
 msgid "Print started"
 msgstr ""
 
-#: extension.js:172
+#: extension.js:174
 msgid "Print paused"
 msgstr ""
 
-#: extension.js:174
+#: extension.js:176
 msgid "Print finished"
 msgstr ""
 
-#: extension.js:176
+#: extension.js:178
 msgid "Print failed"
 msgstr ""
 
-#: extension.js:184
+#: extension.js:186
 msgid "Unknown file"
 msgstr ""
 
-#: extension.js:188
+#: extension.js:190
 msgid "The printer is online."
 msgstr ""
 
-#: extension.js:190
+#: extension.js:192
 msgid "The printer went offline — check the bridge and LAN mode."
 msgstr ""
 
-#: extension.js:1009
+#: extension.js:1033
 msgid "Desktop Widgets"
 msgstr ""
 
-#: extension.js:1015
+#: extension.js:1039
 msgid "Edit Widgets"
 msgstr ""
 
-#: extension.js:1025
+#: extension.js:1049
 msgid "Hide All Widgets"
 msgstr ""
 
-#: extension.js:1038 prefs.js:997
+#: extension.js:1062 prefs.js:980
+#, javascript-format
 msgid "Add %s"
 msgstr ""
 
-#: extension.js:1045
+#: extension.js:1069
 msgid "Reset Default Widgets"
 msgstr ""
 
-#: extension.js:1054 prefs.js:206
+#: extension.js:1078 prefs.js:189
 msgid "Donate"
 msgstr ""
 
-#: extension.js:1355 prefs.js:1071
+#: extension.js:1398 prefs.js:1054
 msgid "Remove widget"
 msgstr ""
 
-#: prefs.js:21 widgets/clock/widget.js:8
-msgid "Clock"
+#: extension.js:1629
+msgid "Unknown widget"
 msgstr ""
 
-#: prefs.js:22 prefs.js:395 widgets/calendar/widget.js:6
-msgid "Calendar"
-msgstr ""
-
-#: prefs.js:23 widgets/agenda/widget.js:18
-msgid "Agenda"
-msgstr ""
-
-#: prefs.js:24 widgets/weather/widget.js:11
-msgid "Weather"
-msgstr ""
-
-#: prefs.js:25 prefs.js:228 widgets/photos/widget.js:12 widgets/photos/widget.js:184
-msgid "Photos"
-msgstr ""
-
-#: prefs.js:26 widgets/battery/widget.js:30 widgets/battery/widget.js:63
-msgid "Battery"
-msgstr ""
-
-#: prefs.js:27 prefs.js:506 widgets/bambu/widget.js:17 widgets/bambu/widget.js:1233
-msgid "Bambu Lab"
-msgstr ""
-
-#: prefs.js:28 prefs.js:573 widgets/media/widget.js:15 widgets/media/widget.js:420
-msgid "Music"
-msgstr ""
-
-#: prefs.js:74
+#: prefs.js:57
 msgid "Primary monitor"
 msgstr ""
 
-#: prefs.js:83
+#: prefs.js:66
+#, javascript-format
 msgid "Monitor %s"
 msgstr ""
 
-#: prefs.js:87
+#: prefs.js:70
+#, javascript-format
 msgid "%s (%s×%s)"
 msgstr ""
 
-#: prefs.js:113
+#: prefs.js:96
 msgid "General"
 msgstr ""
 
-#: prefs.js:118
+#: prefs.js:101
 msgid "Placement"
 msgstr ""
 
-#: prefs.js:119
+#: prefs.js:102
 msgid "Where the widgets live and how they are positioned."
 msgstr ""
 
-#: prefs.js:125
+#: prefs.js:108
 msgid "Monitor"
 msgstr ""
 
-#: prefs.js:137
+#: prefs.js:120
 msgid "Grid size"
 msgstr ""
 
-#: prefs.js:138
+#: prefs.js:121
 msgid "Snap grid in pixels used while dragging widgets"
 msgstr ""
 
-#: prefs.js:145
+#: prefs.js:128
 msgid "Widget gap"
 msgstr ""
 
-#: prefs.js:146
+#: prefs.js:129
 msgid "Spacing in pixels between widgets and the screen edges"
 msgstr ""
 
-#: prefs.js:153
+#: prefs.js:136
 msgid "Snap to grid"
 msgstr ""
 
-#: prefs.js:154
+#: prefs.js:137
 msgid "Snap widget positions to the grid while dragging"
 msgstr ""
 
-#: prefs.js:161
+#: prefs.js:144
 msgid "Behavior"
 msgstr ""
 
-#: prefs.js:164
+#: prefs.js:147
 msgid "Edit mode"
 msgstr ""
 
-#: prefs.js:165
+#: prefs.js:148
 msgid "Show drag handles and remove buttons on the widgets"
 msgstr ""
 
-#: prefs.js:171
+#: prefs.js:154
 msgid "Hide all widgets"
 msgstr ""
 
-#: prefs.js:172
+#: prefs.js:155
 msgid "Temporarily hide every widget without deleting the layout"
 msgstr ""
 
-#: prefs.js:178
+#: prefs.js:161
 msgid "Widget opacity (%)"
 msgstr ""
 
-#: prefs.js:187
+#: prefs.js:170
 msgid "Top panel"
 msgstr ""
 
-#: prefs.js:188
+#: prefs.js:171
 msgid "Control the Desktop Widget button in the top panel."
 msgstr ""
 
-#: prefs.js:192
+#: prefs.js:175
 msgid "Show panel icon"
 msgstr ""
 
-#: prefs.js:193
+#: prefs.js:176
 msgid "Show the Desktop Widget button in the top panel"
 msgstr ""
 
-#: prefs.js:201
+#: prefs.js:184
 msgid "Support"
 msgstr ""
 
-#: prefs.js:202
+#: prefs.js:185
 msgid "If Desktop Widget is useful, consider supporting its development."
 msgstr ""
 
-#: prefs.js:207
+#: prefs.js:190
 msgid "Support development with a small donation via Ko-fi"
 msgstr ""
 
-#: prefs.js:237
+#: prefs.js:211 widgets/photos/widget.js:12 widgets/photos/widget.js:184
+msgid "Photos"
+msgstr ""
+
+#: prefs.js:220
 msgid "Display"
 msgstr ""
 
-#: prefs.js:238
+#: prefs.js:221
 msgid "Where the Photos widget gets its images and how often it changes."
 msgstr ""
 
-#: prefs.js:242
+#: prefs.js:225
 msgid "Photo source"
 msgstr ""
 
-#: prefs.js:243
+#: prefs.js:226
 msgid "Immich is used first; local photos are a fallback when unavailable"
 msgstr ""
 
-#: prefs.js:244
+#: prefs.js:227
 msgid "Immich + local (fallback)"
 msgstr ""
 
-#: prefs.js:244
+#: prefs.js:227
 msgid "Immich only"
 msgstr ""
 
-#: prefs.js:244
+#: prefs.js:227
 msgid "Local only"
 msgstr ""
 
-#: prefs.js:253
+#: prefs.js:236
 msgid "Change interval (minutes)"
 msgstr ""
 
-#: prefs.js:265
+#: prefs.js:248
 msgid "Immich"
 msgstr ""
 
-#: prefs.js:266
-msgid "Pull random photos from your Immich server. Create an API key under Account Settings → API Keys."
+#: prefs.js:249
+msgid ""
+"Pull random photos from your Immich server. Create an API key under Account "
+"Settings → API Keys."
 msgstr ""
 
-#: prefs.js:269
+#: prefs.js:252
 msgid "Server URL"
 msgstr ""
 
-#: prefs.js:277
-msgid "Unencrypted http:// — anyone on the network path can read your API key. Prefer https://"
+#: prefs.js:260
+msgid ""
+"Unencrypted http:// — anyone on the network path can read your API key. "
+"Prefer https://"
 msgstr ""
 
-#: prefs.js:284
+#: prefs.js:267
 msgid "API key"
 msgstr ""
 
-#: prefs.js:292
+#: prefs.js:275
 msgid "Show"
 msgstr ""
 
-#: prefs.js:293
+#: prefs.js:276
 msgid "All photos"
 msgstr ""
 
-#: prefs.js:293
+#: prefs.js:276
 msgid "Favorites only"
 msgstr ""
 
-#: prefs.js:293
+#: prefs.js:276
 msgid "Specific album"
 msgstr ""
 
-#: prefs.js:298
+#: prefs.js:281
 msgid "Album"
 msgstr ""
 
-#: prefs.js:299 prefs.js:346
+#: prefs.js:282 prefs.js:329
 msgid "Loading albums…"
 msgstr ""
 
-#: prefs.js:304
+#: prefs.js:287
 msgid "Image quality"
 msgstr ""
 
-#: prefs.js:305
+#: prefs.js:288
 msgid "Preview (recommended)"
 msgstr ""
 
-#: prefs.js:305
+#: prefs.js:288
 msgid "Thumbnail (lightest)"
 msgstr ""
 
-#: prefs.js:305
+#: prefs.js:288
 msgid "Full size"
 msgstr ""
 
-#: prefs.js:319
+#: prefs.js:302
 msgid "No albums found"
 msgstr ""
 
-#: prefs.js:355
+#: prefs.js:338
 msgid "Album list unavailable"
 msgstr ""
 
-#: prefs.js:400
+#: prefs.js:378 widgets/calendar/widget.js:6
+msgid "Calendar"
+msgstr ""
+
+#: prefs.js:383
 msgid "Calendars"
 msgstr ""
 
-#: prefs.js:401
-msgid "Which calendars the Calendar and Agenda widgets read from Evolution. Deselecting every calendar shows all of them."
+#: prefs.js:384
+msgid ""
+"Which calendars the Calendar and Agenda widgets read from Evolution. "
+"Deselecting every calendar shows all of them."
 msgstr ""
 
-#: prefs.js:404
+#: prefs.js:387
 msgid "Loading calendars…"
 msgstr ""
 
-#: prefs.js:418 prefs.js:462
+#: prefs.js:401 prefs.js:445
 msgid "Calendar support unavailable"
 msgstr ""
 
-#: prefs.js:419 prefs.js:463
+#: prefs.js:402 prefs.js:446
 msgid "Install python3-gi and Evolution Data Server introspection"
 msgstr ""
 
-#: prefs.js:430 prefs.js:441 prefs.js:451
+#: prefs.js:413 prefs.js:424 prefs.js:434
 msgid "Could not read calendars"
 msgstr ""
 
-#: prefs.js:470
+#: prefs.js:453
 msgid "No calendars found"
 msgstr ""
 
-#: prefs.js:471
+#: prefs.js:454
 msgid "Add a calendar in GNOME Calendar or Evolution"
 msgstr ""
 
-#: prefs.js:493
+#: prefs.js:476
 msgid "Public holidays"
 msgstr ""
 
-#: prefs.js:511
+#: prefs.js:489 widgets/bambu/widget.js:23 widgets/bambu/widget.js:1766
+msgid "Bambu Lab"
+msgstr ""
+
+#: prefs.js:494
 msgid "Bridge connection"
 msgstr ""
 
-#: prefs.js:512
-msgid "Point the widget at the self-hosted Bambu bridge (see homelab/bambu-bridge). Run it next to the printer and expose it through a Cloudflare Tunnel."
+#: prefs.js:495
+msgid ""
+"Point the widget at the self-hosted Bambu bridge (see homelab/bambu-bridge). "
+"Run it next to the printer and expose it through a Cloudflare Tunnel."
 msgstr ""
 
-#: prefs.js:515
+#: prefs.js:498
 msgid "Bridge URL"
 msgstr ""
 
-#: prefs.js:523
-msgid "Unencrypted http:// — anyone on the network path can read your bridge token. Prefer https://"
+#: prefs.js:506
+msgid ""
+"Unencrypted http:// — anyone on the network path can read your bridge token. "
+"Prefer https://"
 msgstr ""
 
-#: prefs.js:530
+#: prefs.js:513
 msgid "Bearer token"
 msgstr ""
 
-#: prefs.js:538
+#: prefs.js:521
 msgid "Refresh interval (seconds)"
 msgstr ""
 
-#: prefs.js:539
+#: prefs.js:522
 msgid "How often the widget polls the bridge (3-300)"
 msgstr ""
 
-#: prefs.js:546
+#: prefs.js:529
 msgid "Print notifications"
 msgstr ""
 
-#: prefs.js:547
-msgid "Tell me when the printer connects or disconnects, and when a print starts, pauses, finishes or fails"
+#: prefs.js:530
+msgid ""
+"Tell me when the printer connects or disconnects, and when a print starts, "
+"pauses, finishes or fails"
 msgstr ""
 
-#: prefs.js:553
+#: prefs.js:536
 msgid "Connection status"
 msgstr ""
 
-#: prefs.js:554
+#: prefs.js:537
 msgid "Not tested yet"
 msgstr ""
 
-#: prefs.js:557
+#: prefs.js:540
 msgid "Test connection"
 msgstr ""
 
-#: prefs.js:578
+#: prefs.js:556 widgets/media/widget.js:17 widgets/media/widget.js:446
+msgid "Music"
+msgstr ""
+
+#: prefs.js:561
 msgid "Lyrics"
 msgstr ""
 
-#: prefs.js:579
-msgid "The Music widget reads what other apps play over MPRIS. Time-synced lyrics are fetched from lrclib.net — each lookup sends the track title, artist, album, and duration — and cached under ~/.cache/desktop-widget/lyrics."
+#: prefs.js:562
+msgid ""
+"The Music widget reads what other apps play over MPRIS. Time-synced lyrics "
+"are fetched from lrclib.net — each lookup sends the track title, artist, "
+"album, and duration — and cached under ~/.cache/desktop-widget/lyrics."
 msgstr ""
 
-#: prefs.js:583
+#: prefs.js:566
 msgid "Show lyrics"
 msgstr ""
 
-#: prefs.js:584
+#: prefs.js:567
 msgid "Highlight the current line of the song while it plays"
 msgstr ""
 
-#: prefs.js:590
+#: prefs.js:573
 msgid "Lyrics offset (ms)"
 msgstr ""
 
-#: prefs.js:591
+#: prefs.js:574
 msgid "Shift the timing to line the lyrics up with the audio"
 msgstr ""
 
-#: prefs.js:614
+#: prefs.js:597
 msgid "Offline face"
 msgstr ""
 
-#: prefs.js:615
+#: prefs.js:598
 msgid "What to show when the bridge is reachable but the printer is offline."
 msgstr ""
 
-#: prefs.js:619
+#: prefs.js:602
 msgid "Animated face"
 msgstr ""
 
-#: prefs.js:620
-msgid "Show a cute mochi face that reacts to temperature, battery and CPU load instead of a plain “Printer offline” message"
+#: prefs.js:603
+msgid ""
+"Show a cute mochi face that reacts to temperature, battery and CPU load "
+"instead of a plain “Printer offline” message"
 msgstr ""
 
-#: prefs.js:626
+#: prefs.js:609
 msgid "Always show the face"
 msgstr ""
 
-#: prefs.js:627
-msgid "Show it even when the printer is online or the bridge is unreachable (good for testing)"
+#: prefs.js:610
+msgid ""
+"Show it even when the printer is online or the bridge is unreachable (good "
+"for testing)"
 msgstr ""
 
-#: prefs.js:633
+#: prefs.js:616
 msgid "Show the face while printing"
 msgstr ""
 
-#: prefs.js:634
-msgid "Replace the job details with the face so it can react to print events (printing, paused, failed, finished)"
+#: prefs.js:617
+msgid ""
+"Replace the job details with the face so it can react to print events "
+"(printing, paused, failed, finished)"
 msgstr ""
 
-#: prefs.js:640
+#: prefs.js:623
 msgid "Use system accent colour"
 msgstr ""
 
-#: prefs.js:641
+#: prefs.js:624
 msgid "Turn off to pick a custom colour for the face"
 msgstr ""
 
-#: prefs.js:645
+#: prefs.js:628
 msgid "Face colour"
 msgstr ""
 
-#: prefs.js:651
+#: prefs.js:634
 msgid "Caption (leave empty to hide)"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:658
 msgid "Hot above"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:658
 msgid "Temperature (°C) at or above which the face looks hot"
 msgstr ""
 
-#: prefs.js:676
+#: prefs.js:659
 msgid "Sleepy below"
 msgstr ""
 
-#: prefs.js:676
+#: prefs.js:659
 msgid "Battery (%) at or below which the face looks sleepy while unplugged"
 msgstr ""
 
-#: prefs.js:677
+#: prefs.js:660
 msgid "Busy above"
 msgstr ""
 
-#: prefs.js:677
+#: prefs.js:660
 msgid "CPU load (%) at or above which the face looks busy"
 msgstr ""
 
-#: prefs.js:678
+#: prefs.js:661
 msgid "Overloaded above"
 msgstr ""
 
-#: prefs.js:678
+#: prefs.js:661
 msgid "RAM usage (%) at or above which the face looks overloaded"
 msgstr ""
 
-#: prefs.js:760 prefs.js:761
+#: prefs.js:743 prefs.js:744
 msgid "Set the bridge URL and token first"
 msgstr ""
 
-#: prefs.js:765
+#: prefs.js:748
+#, javascript-format
 msgid "Testing %s…"
 msgstr ""
 
-#: prefs.js:780
+#: prefs.js:763
 msgid "Connection timed out after 15s"
 msgstr ""
 
-#: prefs.js:781
+#: prefs.js:764
 msgid "Connection timed out"
 msgstr ""
 
-#: prefs.js:801
+#: prefs.js:784
 msgid "HTTP 502 — the tunnel is up but the bridge is not running"
 msgstr ""
 
-#: prefs.js:803
+#: prefs.js:786
 msgid "HTTP 401 — token does not match API_TOKEN"
 msgstr ""
 
-#: prefs.js:804
+#: prefs.js:787
+#, javascript-format
 msgid "Bridge replied with HTTP %s"
 msgstr ""
 
-#: prefs.js:810
+#: prefs.js:793
 msgid "Bridge reachable, printer connected"
 msgstr ""
 
-#: prefs.js:811
+#: prefs.js:794
+#, javascript-format
 msgid "Bridge reachable, printer not connected (mock: %s)"
 msgstr ""
 
-#: prefs.js:815 prefs.js:834
+#: prefs.js:798 prefs.js:817
+#, javascript-format
 msgid "Connection failed: %s"
 msgstr ""
 
-#: prefs.js:816 prefs.js:835
+#: prefs.js:799 prefs.js:818
 msgid "Connection failed — see Bambu Lab page"
 msgstr ""
 
-#: prefs.js:828 prefs.js:829
+#: prefs.js:811 prefs.js:812
 msgid "Invalid bridge URL"
 msgstr ""
 
-#: prefs.js:842
+#: prefs.js:825
 msgid "Hidden"
 msgstr ""
 
-#: prefs.js:845
+#: prefs.js:828
+#, javascript-format
 msgid "Position: %s, %s · %s×%s"
 msgstr ""
 
-#: prefs.js:851
+#: prefs.js:834
 msgid "Developer"
 msgstr ""
 
-#: prefs.js:856
+#: prefs.js:839
 msgid "Developer mode"
 msgstr ""
 
-#: prefs.js:857
-msgid "Reveal extra controls for testing widgets without real-world conditions."
+#: prefs.js:840
+msgid ""
+"Reveal extra controls for testing widgets without real-world conditions."
 msgstr ""
 
-#: prefs.js:861
+#: prefs.js:844
 msgid "Enable developer mode"
 msgstr ""
 
-#: prefs.js:862
+#: prefs.js:845
 msgid "Show testing controls such as forcing the Bambu face mood"
 msgstr ""
 
-#: prefs.js:869
+#: prefs.js:852
 msgid "Bambu face"
 msgstr ""
 
-#: prefs.js:870
-msgid "Preview every mood without stressing the CPU or draining the battery. Turn on “Always show the face” on the Bambu Lab page to see it while the printer is online."
+#: prefs.js:853
+msgid ""
+"Preview every mood without stressing the CPU or draining the battery. Turn "
+"on “Always show the face” on the Bambu Lab page to see it while the printer "
+"is online."
 msgstr ""
 
-#: prefs.js:874
+#: prefs.js:857
 msgid "Cycle all moods"
 msgstr ""
 
-#: prefs.js:875
-msgid "Rotate through chill, hot, sleepy, charging, busy and overload automatically"
+#: prefs.js:858
+msgid ""
+"Rotate through chill, hot, sleepy, charging, busy and overload automatically"
 msgstr ""
 
-#: prefs.js:882
+#: prefs.js:865
 msgid "Force mood"
 msgstr ""
 
-#: prefs.js:883
+#: prefs.js:866
 msgid "Auto (real sensors)"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:166 widgets/bambu/widget.js:444
+#: prefs.js:866 widgets/bambu/widget.js:154 widgets/bambu/widget.js:514
 msgid "Chill"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:167
+#: prefs.js:866 widgets/bambu/widget.js:155
 msgid "Hot"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:168
+#: prefs.js:866 widgets/bambu/widget.js:156
 msgid "Sleepy"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:169
+#: prefs.js:866 widgets/bambu/widget.js:157
 msgid "Charging"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:170
+#: prefs.js:866 widgets/bambu/widget.js:162
 msgid "Busy"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:171
+#: prefs.js:866 widgets/bambu/widget.js:163
 msgid "Overloaded"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:25 widgets/bambu/widget.js:172 widgets/bambu/widget.js:1280
+#: prefs.js:866 widgets/bambu/widget.js:31 widgets/bambu/widget.js:164
+#: widgets/bambu/widget.js:1813
 msgid "Printing"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:26 widgets/bambu/widget.js:173
+#: prefs.js:866 widgets/bambu/widget.js:32 widgets/bambu/widget.js:165
 msgid "Paused"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:174
+#: prefs.js:866 widgets/bambu/widget.js:166
 msgid "Error"
 msgstr ""
 
-#: prefs.js:883 widgets/bambu/widget.js:27 widgets/bambu/widget.js:175
+#: prefs.js:866 widgets/bambu/widget.js:33 widgets/bambu/widget.js:167
 msgid "Finished"
 msgstr ""
 
-#: prefs.js:918
+#: prefs.js:901
 msgid "Widgets"
 msgstr ""
 
-#: prefs.js:923
+#: prefs.js:906
 msgid "Individual widgets"
 msgstr ""
 
-#: prefs.js:924
-msgid "Add, remove, show or hide each widget and fine-tune its position and size."
+#: prefs.js:907
+msgid ""
+"Add, remove, show or hide each widget and fine-tune its position and size."
 msgstr ""
 
-#: prefs.js:929
+#: prefs.js:912
 msgid "Add widget"
 msgstr ""
 
-#: prefs.js:930
+#: prefs.js:913
 msgid "Adds a new widget to the layout below."
 msgstr ""
 
-#: prefs.js:951
+#: prefs.js:934
 msgid "No widgets configured"
 msgstr ""
 
-#: prefs.js:952
+#: prefs.js:935
 msgid "Add one from the \"Add widget\" section below."
 msgstr ""
 
-#: prefs.js:968
+#: prefs.js:951
 msgid "Reset to default layout"
 msgstr ""
 
-#: prefs.js:973
+#: prefs.js:956
 msgid "Reset to default layout?"
 msgstr ""
 
-#: prefs.js:974
-msgid "Every widget position, size, and visibility setting will be replaced with the defaults."
+#: prefs.js:957
+msgid ""
+"Every widget position, size, and visibility setting will be replaced with "
+"the defaults."
 msgstr ""
 
-#: prefs.js:976 prefs.js:1079
+#: prefs.js:959 prefs.js:1062
 msgid "Cancel"
 msgstr ""
 
-#: prefs.js:977
+#: prefs.js:960
 msgid "Reset"
 msgstr ""
 
-#: prefs.js:1039
+#: prefs.js:1022
 msgid "Visible"
 msgstr ""
 
-#: prefs.js:1066
+#: prefs.js:1049
 msgid "X position"
 msgstr ""
 
-#: prefs.js:1067
+#: prefs.js:1050
 msgid "Y position"
 msgstr ""
 
-#: prefs.js:1068
+#: prefs.js:1051
 msgid "Width"
 msgstr ""
 
-#: prefs.js:1069
+#: prefs.js:1052
 msgid "Height"
 msgstr ""
 
-#: prefs.js:1076
+#: prefs.js:1059
 msgid "Remove this widget?"
 msgstr ""
 
-#: prefs.js:1077
+#: prefs.js:1060
 msgid "The widget and its position and size settings will be deleted."
 msgstr ""
 
-#: prefs.js:1080
+#: prefs.js:1063
 msgid "Remove"
 msgstr ""
 
-#: lib/bambuData.js:179
+#: lib/bambuData.js:176
 msgid "Set the endpoint URL and token in preferences"
 msgstr ""
 
-#: lib/bambuData.js:203
+#: lib/bambuData.js:208
+#, javascript-format
 msgid "invalid endpoint URL: %s"
 msgstr ""
 
-#: lib/bambuData.js:207
+#: lib/bambuData.js:212
+#, javascript-format
 msgid "request failed: %s"
 msgstr ""
 
-#: lib/bambuData.js:213
+#: lib/bambuData.js:218
+#, javascript-format
 msgid "server responded with status %s"
 msgstr ""
 
-#: lib/bambuData.js:222
+#: lib/bambuData.js:227
+#, javascript-format
 msgid "could not parse response: %s"
 msgstr ""
 
-#: lib/bambuData.js:227
+#: lib/bambuData.js:232
 msgid "bridge reported an error"
 msgstr ""
 
-#: lib/calendarData.js:140
-msgid "python3 was not found on PATH"
-msgstr ""
-
-#: lib/calendarData.js:145
-msgid "calendar helper script is missing"
+#: lib/bambuData.js:238
+msgid "printer offline"
 msgstr ""
 
 #: lib/calendarData.js:181
-msgid "could not start the calendar helper: %s"
+msgid "python3 was not found on PATH"
 msgstr ""
 
-#: lib/calendarData.js:207
-msgid "calendar helper failed: %s"
-msgstr ""
-
-#: lib/calendarData.js:216
-msgid "could not parse calendar data: %s"
+#: lib/calendarData.js:186
+msgid "calendar helper script is missing"
 msgstr ""
 
 #: lib/calendarData.js:222
+#, javascript-format
+msgid "could not start the calendar helper: %s"
+msgstr ""
+
+#: lib/calendarData.js:248
+#, javascript-format
+msgid "calendar helper failed: %s"
+msgstr ""
+
+#: lib/calendarData.js:257
+#, javascript-format
+msgid "could not parse calendar data: %s"
+msgstr ""
+
+#: lib/calendarData.js:263
 msgid "calendar data is unavailable"
 msgstr ""
 
-#: widgets/agenda/widget.js:55
+#: widgets/agenda/widget.js:20
+msgid "Agenda"
+msgstr ""
+
+#: widgets/agenda/widget.js:62
 msgid "All day"
 msgstr ""
 
-#: widgets/agenda/widget.js:81
+#: widgets/agenda/widget.js:88
 msgid "Today"
 msgstr ""
 
-#: widgets/agenda/widget.js:85
+#: widgets/agenda/widget.js:92
 msgid "Tomorrow"
 msgstr ""
 
-#: widgets/agenda/widget.js:138
+#: widgets/agenda/widget.js:145
 msgid "No events today"
 msgstr ""
 
-#: widgets/agenda/widget.js:142 widgets/agenda/widget.js:252
+#: widgets/agenda/widget.js:149 widgets/agenda/widget.js:246
+#: widgets/agenda/widget.js:271
+#, javascript-format
 msgid "+%s more"
 msgstr ""
 
-#: widgets/agenda/widget.js:164
+#: widgets/agenda/widget.js:157
 msgid "Calendar module unavailable"
 msgstr ""
 
-#: widgets/agenda/widget.js:168
-msgid "Calendar data unavailable — install python3-gi and Evolution Data Server"
+#: widgets/agenda/widget.js:161
+msgid ""
+"Calendar data unavailable — install python3-gi and Evolution Data Server"
 msgstr ""
 
-#: widgets/agenda/widget.js:172
+#: widgets/agenda/widget.js:165
 msgid "Could not read calendar data"
 msgstr ""
 
-#: widgets/agenda/widget.js:175
+#: widgets/agenda/widget.js:168
 msgid "Loading calendar…"
 msgstr ""
 
-#: widgets/agenda/widget.js:209
+#: widgets/agenda/widget.js:202
 msgid "No upcoming events"
 msgstr ""
 
-#: widgets/agenda/widget.js:219
+#: widgets/agenda/widget.js:213
+#, javascript-format
 msgid "Happening now: %s until %s"
 msgstr ""
 
-#: widgets/agenda/widget.js:220
+#: widgets/agenda/widget.js:214
+#, javascript-format
 msgid "Next up: %s in %s"
 msgstr ""
 
-#: widgets/bambu/widget.js:24
+#: widgets/bambu/widget.js:30
 msgid "Idle"
 msgstr ""
 
-#: widgets/bambu/widget.js:28
+#: widgets/bambu/widget.js:34
 msgid "Failed"
 msgstr ""
 
-#: widgets/bambu/widget.js:29
+#: widgets/bambu/widget.js:35
 msgid "Preparing"
 msgstr ""
 
-#: widgets/bambu/widget.js:30
+#: widgets/bambu/widget.js:36
 msgid "Slicing"
 msgstr ""
 
-#: widgets/bambu/widget.js:95
+#: widgets/bambu/widget.js:83
+#, javascript-format
 msgid "%s min left"
 msgstr ""
 
-#: widgets/bambu/widget.js:98
+#: widgets/bambu/widget.js:86
+#, javascript-format
 msgid "%s h left"
 msgstr ""
 
-#: widgets/bambu/widget.js:101
+#: widgets/bambu/widget.js:89
+#, javascript-format
 msgid "%s h %s min left"
 msgstr ""
 
-#: widgets/bambu/widget.js:378
+#: widgets/bambu/widget.js:158
+msgid "Full"
+msgstr ""
+
+#: widgets/bambu/widget.js:159
+msgid "Dancing"
+msgstr ""
+
+#: widgets/bambu/widget.js:160
+msgid "Rainy"
+msgstr ""
+
+#: widgets/bambu/widget.js:161
+msgid "Sunny"
+msgstr ""
+
+#: widgets/bambu/widget.js:355
 msgid "Printer status face"
 msgstr ""
 
-#: widgets/bambu/widget.js:440
+#: widgets/bambu/widget.js:510
+#, javascript-format
 msgid "load %s%%"
 msgstr ""
 
-#: widgets/bambu/widget.js:441
+#: widgets/bambu/widget.js:511
+#, javascript-format
 msgid "ram %s%%"
 msgstr ""
 
-#: widgets/bambu/widget.js:1194
+#: widgets/bambu/widget.js:1727
+#, javascript-format
 msgid "AMS · %s"
 msgstr ""
 
-#: widgets/bambu/widget.js:1194
+#: widgets/bambu/widget.js:1727
 msgid "AMS"
 msgstr ""
 
-#: widgets/bambu/widget.js:1245
+#: widgets/bambu/widget.js:1778
 msgid "No active print"
 msgstr ""
 
-#: widgets/bambu/widget.js:1257
+#: widgets/bambu/widget.js:1790
+#, javascript-format
 msgid "Layer %s / %s"
 msgstr ""
 
-#: widgets/bambu/widget.js:1261
+#: widgets/bambu/widget.js:1794
+#, javascript-format
 msgid "Nozzle %s · Bed %s"
 msgstr ""
 
-#: widgets/bambu/widget.js:1283
+#: widgets/bambu/widget.js:1816
+#, javascript-format
 msgid "%s · %s%%"
 msgstr ""
 
-#: widgets/bambu/widget.js:1320
+#: widgets/bambu/widget.js:1853
 msgid "Bambu Lab is unavailable"
 msgstr ""
 
-#: widgets/bambu/widget.js:1324
+#: widgets/bambu/widget.js:1857
 msgid "Configure the Bambu bridge endpoint and token in Settings"
 msgstr ""
 
-#: widgets/bambu/widget.js:1328
+#: widgets/bambu/widget.js:1861
 msgid "Bambu bridge unreachable"
 msgstr ""
 
-#: widgets/bambu/widget.js:1332
+#: widgets/bambu/widget.js:1865
 msgid "Connecting to the Bambu bridge…"
 msgstr ""
 
-#: widgets/bambu/widget.js:1336
+#: widgets/bambu/widget.js:1869
 msgid "Waiting for the Bambu bridge…"
 msgstr ""
 
-#: widgets/bambu/widget.js:1339
+#: widgets/bambu/widget.js:1872
 msgid "Printer offline"
 msgstr ""
 
-#: widgets/battery/widget.js:64
+#: widgets/battery/widget.js:27 widgets/battery/widget.js:60
+msgid "Battery"
+msgstr ""
+
+#: widgets/battery/widget.js:61
 msgid "UPS"
 msgstr ""
 
-#: widgets/battery/widget.js:65 widgets/battery/widget.js:90
+#: widgets/battery/widget.js:62 widgets/battery/widget.js:87
 msgid "Mouse"
 msgstr ""
 
-#: widgets/battery/widget.js:66 widgets/battery/widget.js:93
+#: widgets/battery/widget.js:63 widgets/battery/widget.js:90
 msgid "Keyboard"
 msgstr ""
 
-#: widgets/battery/widget.js:67
+#: widgets/battery/widget.js:64
 msgid "PDA"
 msgstr ""
 
-#: widgets/battery/widget.js:68 widgets/battery/widget.js:111 widgets/battery/widget.js:407
+#: widgets/battery/widget.js:65 widgets/battery/widget.js:108
+#: widgets/battery/widget.js:404
 msgid "Phone"
 msgstr ""
 
-#: widgets/battery/widget.js:69
+#: widgets/battery/widget.js:66
 msgid "Media Player"
 msgstr ""
 
-#: widgets/battery/widget.js:70 widgets/battery/widget.js:96
+#: widgets/battery/widget.js:67 widgets/battery/widget.js:93
 msgid "Tablet"
 msgstr ""
 
-#: widgets/battery/widget.js:71 widgets/battery/widget.js:114
+#: widgets/battery/widget.js:68 widgets/battery/widget.js:111
 msgid "Computer"
 msgstr ""
 
-#: widgets/battery/widget.js:72 widgets/battery/widget.js:99
+#: widgets/battery/widget.js:69 widgets/battery/widget.js:96
 msgid "Gamepad"
 msgstr ""
 
-#: widgets/battery/widget.js:73
+#: widgets/battery/widget.js:70
 msgid "Stylus"
 msgstr ""
 
-#: widgets/battery/widget.js:74
+#: widgets/battery/widget.js:71
 msgid "Touchpad"
 msgstr ""
 
-#: widgets/battery/widget.js:75 widgets/battery/widget.js:102
+#: widgets/battery/widget.js:72 widgets/battery/widget.js:99
 msgid "Headset"
 msgstr ""
 
-#: widgets/battery/widget.js:76 widgets/battery/widget.js:108
+#: widgets/battery/widget.js:73 widgets/battery/widget.js:105
 msgid "Speakers"
 msgstr ""
 
-#: widgets/battery/widget.js:77 widgets/battery/widget.js:105
+#: widgets/battery/widget.js:74 widgets/battery/widget.js:102
 msgid "Headphones"
 msgstr ""
 
-#: widgets/battery/widget.js:78
+#: widgets/battery/widget.js:75
 msgid "Audio Device"
 msgstr ""
 
-#: widgets/battery/widget.js:79
+#: widgets/battery/widget.js:76
 msgid "Device"
 msgstr ""
 
-#: widgets/battery/widget.js:335
+#: widgets/battery/widget.js:332
 msgid "Bluetooth Device"
 msgstr ""
 
-#: widgets/battery/widget.js:1066
+#: widgets/battery/widget.js:1063
 msgid "No batteries found"
 msgstr ""
 
-#: widgets/calendar/widget.js:168 widgets/calendar/widget.js:168
+#: widgets/calendar/widget.js:168
 msgid "S"
 msgstr ""
 
@@ -993,7 +1069,7 @@ msgstr ""
 msgid "M"
 msgstr ""
 
-#: widgets/calendar/widget.js:168 widgets/calendar/widget.js:168
+#: widgets/calendar/widget.js:168
 msgid "T"
 msgstr ""
 
@@ -1005,31 +1081,36 @@ msgstr ""
 msgid "F"
 msgstr ""
 
-#: widgets/media/widget.js:331
+#: widgets/clock/widget.js:10
+msgid "Clock"
+msgstr ""
+
+#: widgets/media/widget.js:330
 msgid "Album artwork"
 msgstr ""
 
-#: widgets/media/widget.js:421 widgets/media/widget.js:422 widgets/media/widget.js:453
+#: widgets/media/widget.js:446 widgets/media/widget.js:447
+#: widgets/media/widget.js:483
 msgid "No media player detected"
 msgstr ""
 
-#: widgets/media/widget.js:429
+#: widgets/media/widget.js:457
 msgid "Unknown track"
 msgstr ""
 
-#: widgets/media/widget.js:429 widgets/media/widget.js:458
+#: widgets/media/widget.js:457 widgets/media/widget.js:488
 msgid "Nothing playing"
 msgstr ""
 
-#: widgets/media/widget.js:430
+#: widgets/media/widget.js:458
 msgid "Unknown artist"
 msgstr ""
 
-#: widgets/media/widget.js:468
+#: widgets/media/widget.js:498
 msgid "♪ Instrumental"
 msgstr ""
 
-#: widgets/media/widget.js:494
+#: widgets/media/widget.js:524
 msgid "No lyrics found"
 msgstr ""
 
@@ -1037,7 +1118,12 @@ msgstr ""
 msgid "No photos found — check Photos settings"
 msgstr ""
 
+#: widgets/weather/widget.js:11
+msgid "Weather"
+msgstr ""
+
 #: widgets/weather/widget.js:71
+#, javascript-format
 msgid "It feels like %s"
 msgstr ""
 
@@ -1052,4 +1138,3 @@ msgstr ""
 #: widgets/weather/widget.js:225
 msgid "Current weather conditions"
 msgstr ""
-

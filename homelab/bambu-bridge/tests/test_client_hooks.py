@@ -3,9 +3,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from bambu_client import BambuClient  # noqa: E402
-from camera import CameraManager, MockCameraSource  # noqa: E402
-from timelapse import TimelapseRecorder  # noqa: E402
+from bambu_client import BambuClient
+from camera import CameraManager, MockCameraSource
+from timelapse import TimelapseRecorder
 
 
 def test_closing_frame_saved_with_real_camera_manager(tmp_path):

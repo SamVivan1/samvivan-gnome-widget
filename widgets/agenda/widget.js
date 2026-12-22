@@ -223,17 +223,33 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 		style_class: 'widget-agenda-list',
 		x_expand: true,
 	});
+	const width = measureWidth(body, widget, sizeForWidget);
+
+	// Attach the list before measuring so every actor has a theme node from
+	// the stage; measuring detached actors spams shell warnings and returns
+	// guesses instead of real styled heights.
+	body.add_child(new St.Widget({y_expand: true}));
+	body.add_child(list);
+
 	// Measure every entry actor and fit exactly what the box holds instead
 	// of guessing from font sizes; guesses drift with locale, theme, and
 	// text-scaling and end up clipping real content.
-	const width = measureWidth(body, widget, sizeForWidget);
 	const measured = entries.map(entry => {
 		const actor = renderEntry(entry, createLabel, theme, now);
 
-		return {entry, height: actor.get_preferred_height(width)[1], actor};
+		list.add_child(actor);
+		const height = actor.get_preferred_height(width)[1];
+
+		list.remove_child(actor);
+		return {entry, height, actor};
 	});
 	const probe = createLabel(_('+%s more').format(0), 'widget-agenda-more', `color: ${theme.muted};`);
+
+	list.add_child(probe);
 	const moreCost = probe.get_preferred_height(width)[1];
+
+	list.remove_child(probe);
+	probe.destroy();
 
 	let moreActor = null;
 
@@ -267,8 +283,6 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 
 	fillList(fit);
 	body.add_child(new St.Widget({y_expand: true}));
-	body.add_child(list);
-	body.add_child(new St.Widget({y_expand: true}));
 
 	// Preferred heights measured above predate stylesheets and layout, so
 	// they over-count. Re-check on a timer until two consecutive snapshots
@@ -277,11 +291,20 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 	// and layout race each other differently on every machine.
 	let rounds = 0;
 	let lastSnapshot = '';
+	let timerId = 0;
 	let dead = false;
 
-	body.connect('destroy', () => {
+	const stopTimer = () => {
 		dead = true;
-	});
+
+		if (timerId) {
+			GLib.source_remove(timerId);
+			timerId = 0;
+		};
+	};
+
+	body.connect('destroy', stopTimer);
+	list.connect('destroy', stopTimer);
 
 	const snapshot = () => list.get_children().map(kid => {
 		const box = kid.get_allocation_box();
@@ -289,11 +312,12 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 		return Math.max(0, Math.round(box.y2 - box.y1));
 	}).join(',');
 
-	GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+	timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
 		rounds += 1;
 
 		try {
-			if (dead || body.is_finalized?.()) {
+			if (dead || body.is_finalized?.() || list.is_finalized?.()) {
+				timerId = 0;
 				return GLib.SOURCE_REMOVE;
 			};
 
@@ -303,7 +327,12 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 			lastSnapshot = current;
 
 			if (!stable || rounds >= 12) {
-				return rounds >= 12 ? GLib.SOURCE_REMOVE : GLib.SOURCE_CONTINUE;
+				if (rounds >= 12) {
+					timerId = 0;
+					return GLib.SOURCE_REMOVE;
+				};
+
+				return GLib.SOURCE_CONTINUE;
 			};
 
 			const allocated = current.split(',').map(Number);
@@ -323,9 +352,11 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 				return GLib.SOURCE_CONTINUE;
 			};
 		} catch {
+			timerId = 0;
 			return GLib.SOURCE_REMOVE;
 		};
 
+		timerId = 0;
 		return GLib.SOURCE_REMOVE;
 	});
 };

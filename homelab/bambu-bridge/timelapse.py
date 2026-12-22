@@ -22,9 +22,9 @@ import shutil
 import subprocess
 import threading
 import time
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
 
 _LOGGER = logging.getLogger("bambu_bridge")
 
@@ -40,7 +40,7 @@ _KEY_RE = re.compile(r"^[0-9]{8}T[0-9]{6}_[A-Za-z0-9._-]{1,80}$")
 
 def job_key(started_utc: datetime, file: str) -> str:
     name = re.sub(r"[^A-Za-z0-9._-]", "_", file)[:80] or "job"
-    return f"{started_utc.astimezone(timezone.utc):%Y%m%dT%H%M%S}_{name}"
+    return f"{started_utc.astimezone(UTC):%Y%m%dT%H%M%S}_{name}"
 
 
 def valid_key(key: str) -> bool:
@@ -75,15 +75,15 @@ def _parse_started(value: str | None) -> datetime | None:
         return None
     try:
         if str(value).isdigit():
-            return datetime.fromtimestamp(int(value), timezone.utc)
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return datetime.fromtimestamp(int(value), UTC)
+        return datetime.fromisoformat(str(value))
     except (ValueError, OSError):
         return None
 
 
 class TimelapseRecorder:
     def __init__(self, root: Path, camera, render: Callable[[Path, Path], bool] = render_ffmpeg,
-                 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+                 now: Callable[[], datetime] = lambda: datetime.now(UTC),
                  background: bool = True) -> None:
         self._root = Path(root)
         self._root.mkdir(parents=True, exist_ok=True)
@@ -119,10 +119,9 @@ class TimelapseRecorder:
                 self._other_file = None
                 if current is None:
                     self._start(file, started_at)
-                if layer and layer > self._current["last_layer"]:
-                    if self._save_frame(f"{layer:05d}.jpg"):
-                        self._current["last_layer"] = layer
-                        self._write(self._root / "current.json", self._current)
+                if layer and layer > self._current["last_layer"] and self._save_frame(f"{layer:05d}.jpg"):
+                    self._current["last_layer"] = layer
+                    self._write(self._root / "current.json", self._current)
             elif current is not None and (state in END_STATES or state == "IDLE"):
                 # IDLE may come while the camera is open only for a viewer: no closing photo then.
                 self._end(END_STATES.get(state, "failed"), closing_frame=state in END_STATES)

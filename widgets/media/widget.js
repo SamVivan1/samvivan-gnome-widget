@@ -19,8 +19,8 @@ export const stylesheet = 'widgets/media/stylesheet.css';
 export const defaultSize = 'medium';
 export const defaultInLayout = false;
 
-const ACTIVE_TICK_MS = 100;
-const IDLE_TICK_MS = 500;
+const ACTIVE_TICK_MS = 200;
+const IDLE_TICK_MS = 1000;
 const LYRIC_SCROLL_MS = 380;
 
 const ART_CACHE_MAX_FILES = 100;
@@ -45,6 +45,7 @@ const LineProgress = GObject.registerClass(
 
 			this.add_child(this._fill);
 			this._ratio = 0;
+			this._lastWidth = -1;
 
 			this.connect('notify::allocation', () => this._sync());
 		};
@@ -63,7 +64,14 @@ const LineProgress = GObject.registerClass(
 				return;
 			};
 
-			this._fill.set_width(Math.max(0, Math.round(this.width * this._ratio)));
+			const next = Math.max(0, Math.round(this.width * this._ratio));
+
+			if (next === this._lastWidth) {
+				return;
+			};
+
+			this._lastWidth = next;
+			this._fill.set_width(next);
 		};
 	});
 
@@ -299,6 +307,8 @@ const MediaView = GObject.registerClass(
 			this._artSeq = 0;
 			this._artSession = null;
 			this._playing = false;
+			this._lastTitle = null;
+			this._lastArtist = null;
 
 			const main = new St.BoxLayout({
 				orientation: Clutter.Orientation.HORIZONTAL,
@@ -402,24 +412,55 @@ const MediaView = GObject.registerClass(
 			});
 		};
 
+		_setPlaying(playing) {
+			if (playing === this._playing) {
+				return;
+			};
+
+			this._playing = playing;
+
+			if (this._timerId) {
+				GLib.source_remove(this._timerId);
+				this._timerId = 0;
+				this._scheduleTick();
+			};
+		};
+
+		_setTexts(title, artist) {
+			if (title !== this._lastTitle) {
+				this._lastTitle = title;
+				this._title.text = title;
+			};
+
+			if (artist !== this._lastArtist) {
+				this._lastArtist = artist;
+				this._artist.text = artist;
+			};
+		};
+
 		update() {
 			const view = this._media?.view;
 
 			if (!view) {
-				this._title.text = _('Music');
-				this._artist.text = _('No media player detected');
+				this._setPlaying(false);
+				this._setTexts(_('Music'), _('No media player detected'));
 				this._lyricView.setMessage(_('No media player detected'));
-				this._progress.hide();
+				if (this._progress.visible) {
+					this._progress.hide();
+				};
 				return;
 			};
 
-			this._playing = view.playback === 'Playing';
+			this._setPlaying(view.playback === 'Playing');
 
-			this._title.text = view.title || (view.available ? _('Unknown track') : _('Nothing playing'));
-			this._artist.text = view.artist || _('Unknown artist');
+			this._setTexts(
+				view.title || (view.available ? _('Unknown track') : _('Nothing playing')),
+				view.artist || _('Unknown artist'));
 			this._updateArt(view.artUrl);
 
-			this._progress.show();
+			if (!this._progress.visible) {
+				this._progress.show();
+			};
 
 			if (view.lengthUs > 0) {
 				this._progress.setRatio(view.positionUs / view.lengthUs);

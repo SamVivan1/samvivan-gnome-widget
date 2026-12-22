@@ -14,9 +14,11 @@ import zipfile
 
 EXT = "desktop-widget@samvivan"
 
-EXCLUDE_TOP_DIRS = {".github", "docs", "scripts", "screenshots", "build", "homelab", "tests"}
+EXCLUDE_TOP_DIRS = {".github", "docs", "scripts", "screenshots", "build", "homelab", "tests", "po"}
 EXCLUDE_FILES = {
     "README.md",
+    "CONTRIBUTING.md",
+    "eslint.config.js",
     "Makefile",
     "install.sh",
     "uninstall.sh",
@@ -83,7 +85,8 @@ def main() -> int:
         for root, _dirs, names in os.walk(stage):
             for name in names:
                 path = os.path.join(root, name)
-                z.write(path, os.path.relpath(path, build))
+                # gnome-extensions expects metadata.json at the zip root.
+                z.write(path, os.path.relpath(path, stage))
 
     print(f"ok {zip_path} ({count} files)")
     return 0

@@ -56,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/SamVivan1/samvivan-gnome-widget/mai
 Options:
 - `--force` to reinstall over an existing install
 - `--uninstall` to remove it
-- `--branch <name>` to install from a different branch
+- `--branch <name>` to install the source of a branch instead of the latest release
 
 ### 2) From GitHub Release (.zip)
 
@@ -279,6 +279,7 @@ make uninstall      # removes the extension
 ```bash
 make check        # ESM parse check for every tracked .js file
 make test         # node --test tests/*.test.mjs (pure logic, no gi needed)
+make test-calendar # calendar helper tests (needs the EDS packages above)
 make pot          # regenerate po/desktop-widget.pot (needs gettext)
 make update-po    # merge new strings into po/*.po
 make translations # compile po/*.po into locale/<lang>/LC_MESSAGES/*.mo

@@ -1,13 +1,11 @@
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from timelapse import TimelapseRecorder, ffmpeg_cmd, job_key, valid_key  # noqa: E402
-
-UTC = timezone.utc
+from timelapse import TimelapseRecorder, ffmpeg_cmd, job_key, valid_key
 
 
 class FakeCamera:
@@ -95,7 +93,7 @@ def test_finish_writes_final_frame_and_renders(tmp_path):
 
 
 def test_final_frame_is_saved(tmp_path):
-    rec, renders = make(tmp_path, Renders(ok=False))
+    rec, _renders = make(tmp_path, Renders(ok=False))
     rec.on_status("RUNNING", "part", 1, None)
     rec.on_status("FINISH", "part", 1, None)
     assert jpgs(tmp_path) == ["00001.jpg", "99999.jpg"]

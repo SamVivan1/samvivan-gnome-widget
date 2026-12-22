@@ -9,6 +9,8 @@ const REQUEST_TIMEOUT_SECONDS = 20;
 const CACHE_FOLDER = 'desktop-widget/immich';
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 400;
+// Full-size photos are often larger than the default 5 MB response cap.
+const IMAGE_MAX_BYTES = 40 * 1024 * 1024;
 const CONTENT_TYPE_EXTENSIONS = {
 	'image/jpeg': '.jpg',
 	'image/jpg': '.jpg',
@@ -72,8 +74,9 @@ function cacheDirectory(settings) {
 	return dir;
 };
 
-function request(method, url, apiKey, bodyText = null, accept = 'application/json') {
+function request(method, url, apiKey, bodyText = null, accept = 'application/json', maxBytes = undefined) {
 	return fetchSameOrigin(soupSession(), method, url, {
+		maxBytes,
 		headers: {'x-api-key': apiKey, accept},
 		body: bodyText === null ? null : {
 			bytes: new TextEncoder().encode(bodyText),
@@ -140,13 +143,13 @@ export async function fetchAlbumChoices(settings) {
 	})).filter(album => album.id.length > 0);
 };
 
-function cachedPath(settings, id) {
+function cachedPath(settings, id, size) {
 	assertAssetId(id);
 
 	const dir = cacheDirectory(settings);
 
 	for (const extension of CACHE_EXTENSIONS) {
-		const candidate = GLib.build_filenamev([dir, `${id}${extension}`]);
+		const candidate = GLib.build_filenamev([dir, `${id}-${size}${extension}`]);
 
 		if (GLib.file_test(candidate, GLib.FileTest.IS_REGULAR)) {
 			return candidate;
@@ -159,7 +162,7 @@ function cachedPath(settings, id) {
 export async function ensureThumbnail(settings, id, size) {
 	assertAssetId(id);
 
-	const existing = cachedPath(settings, id);
+	const existing = cachedPath(settings, id, size);
 
 	if (existing) {
 		return existing;
@@ -167,7 +170,7 @@ export async function ensureThumbnail(settings, id, size) {
 
 	const {baseUrl, apiKey} = serverConfig(settings);
 	const url = `${baseUrl}/api/assets/${id}/thumbnail?size=${encodeURIComponent(size)}`;
-	const {bytes, contentType} = await request('GET', url, apiKey, null, 'image/*');
+	const {bytes, contentType} = await request('GET', url, apiKey, null, 'image/*', IMAGE_MAX_BYTES);
 	const data = bytes.get_data();
 
 	if (!data || data.length === 0) {
@@ -176,7 +179,7 @@ export async function ensureThumbnail(settings, id, size) {
 
 	const extension = CONTENT_TYPE_EXTENSIONS[contentType] ?? '.img';
 	const directory = cacheDirectory(settings);
-	const target = GLib.build_filenamev([directory, `${id}${extension}`]);
+	const target = GLib.build_filenamev([directory, `${id}-${size}${extension}`]);
 	const temp = `${target}.${GLib.uuid_string_random()}.tmp`;
 
 	if (!GLib.file_set_contents(temp, data)) {

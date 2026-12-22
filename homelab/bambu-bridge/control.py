@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 
 ACTIVE_STATES = {"PREPARE", "RUNNING", "PAUSE"}
+# Anything else (UNKNOWN, SLICING, ...) may be a running print: refuse, do not guess.
+READY_STATES = {"IDLE", "FINISH", "FAILED"}
 ACTIONS = ("pause", "resume", "stop", "light_on", "light_off")
 
 # Printer files: keep it boring so FTP and the printer screen both cope.
@@ -44,14 +46,17 @@ def check_action(action: str, state: str, connected: bool) -> None:
 def check_start(state: str, connected: bool) -> None:
     if not connected:
         raise ControlError(503, "printer is not connected")
-    if (state or "").upper() in ACTIVE_STATES:
-        raise ControlError(409, "printer is busy")
+    state = (state or "UNKNOWN").upper()
+    if state not in READY_STATES:
+        raise ControlError(409, f"printer is not ready ({state})")
 
 
-def check_power_off(state: str, connected: bool) -> None:
-    """Never cut power mid-print; an offline printer may be switched off."""
-    if connected and (state or "").upper() in ACTIVE_STATES:
-        raise ControlError(409, "printer is printing; stop the print before switching it off")
+def check_power_off(state: str) -> None:
+    """Never cut power mid-print. ``state`` is the last one the printer reported,
+    so a dropped link during a print still refuses."""
+    state = (state or "UNKNOWN").upper()
+    if state not in READY_STATES:
+        raise ControlError(409, f"printer may be printing ({state}); use the plug itself to force it off")
 
 
 def sanitize_print_name(name: str) -> str:
