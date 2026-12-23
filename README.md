@@ -12,18 +12,19 @@ If Desktop Widget is useful to you, consider [supporting its development with a 
 
 ## Features
 
-- **Clock** – Clean digital time display
+- **Clock** – Analog clock with a rounded-square face that follows the widget's shape
 - **Calendar** – Month view that scales with the widget, with a dot under every day that has events (1–3 dots, bar for more)
-- **Agenda** – Today's schedule and the upcoming week from your Evolution/Online Accounts calendars, with public holidays highlighted. Resize it to show more or fewer days.
+- **Agenda** – Today's schedule and the upcoming week from your Evolution/Online Accounts calendars, with public holidays highlighted. Resize it to show more or fewer days; narrow widgets show start times only.
 - **Weather** – Uses GNOME Weather locations. Wide widgets add an hourly forecast, tall ones the next five days
-- **Photos** – Rotate local images or random photos from your Immich library, with automatic fallback. Supports all photos, favorites-only, or a specific album. Configurable interval and image quality.
+- **Photos** – Rotate local images (Pictures and Downloads) or random photos from your Immich library, with automatic fallback. Supports all photos, favorites-only, or a specific album. Configurable interval and image quality.
 - **Battery** – System battery + GSConnect phone battery (when available). Devices slide in from the right when they connect and drop away when they disconnect, keeping a stable connect order (respects GNOME reduce-motion).
- - **Bambu Lab** – Live 3D printer progress (state, file, remaining time, layer, temperatures, AMS) from a self-hosted bridge that talks to your printer over the LAN
- - **Music** – Shows what other apps are playing over MPRIS (title, artist, album art, progress) with a decorative bar visualizer and time-synced lyrics fetched from [lrclib.net](https://lrclib.net) and cached locally
- - **Placement** – Drag, resize, snap-to-grid, configurable grid gap, multi-monitor support (`-1` = primary)
+- **Bambu Lab** – Live 3D printer progress (state, file, remaining time, layer, temperatures, AMS) from a self-hosted bridge that talks to your printer over the LAN. Small widgets show a ring with a short summary
+- **Music** – Shows what other apps are playing over MPRIS (title, artist, album art, progress) with time-synced lyrics fetched from [lrclib.net](https://lrclib.net) and cached locally. Narrow widgets hide the lyrics
+- **Placement** – Drag, resize, snap-to-grid, configurable grid gap, multi-monitor support (`-1` = primary)
 - **Liquid glass** – Widgets are panes of frosted glass: blurred wallpaper, light-bending edges and a lit rim, in light and dark style. Turns solid when GNOME's High Contrast is on.
 - **Behavior** – Edit/Hide-all modes, widget opacity (10–100%), optional top-panel icon
 - **Right-click menu** – Pick a preset size, edit, undo the last layout change, open settings or remove a widget, straight from the widget
+- **Setup wizard** – Install, configure, update and uninstall from the terminal, with a live map of your desktop
 - **Panel menu** – Quick toggle/edit/add/reset widgets from the top bar
 
 ## Requirements
@@ -32,6 +33,7 @@ If Desktop Widget is useful to you, consider [supporting its development with a 
 - `glib-compile-schemas` (usually present on Linux distros with GNOME)
 - For Immich: a running Immich server + API key
 - For Bambu Lab: the self-hosted `homelab/bambu-bridge` service reachable over HTTP(S) (see [Bambu Lab Setup](#bambu-lab-setup))
+- For the setup wizard: `python3` and PyGObject (`python3-gi`)
 - For Calendar/Agenda events: `python3-gi` and the Evolution Data Server introspection packages (see below). Without them the widgets still work but only as a plain month view / empty agenda.
 
 ### Calendar data (optional)
@@ -101,7 +103,7 @@ make install
 
 ### After installation (Wayland)
 
-GNOME Shell on Wayland does not support `Alt+F2 → r`. **Log out and back in** after installing/enabling. After login, open the panel menu → Desktop Widget to add widgets or edit them.
+GNOME Shell on Wayland does not support `Alt+F2 → r`. **Log out and back in** after installing/enabling. Widgets picked in the wizard are there after login; otherwise add them from the panel menu → Desktop Widget.
 
 ## Usage
 
@@ -115,7 +117,7 @@ GNOME Shell on Wayland does not support `Alt+F2 → r`. **Log out and back in** 
 
 Prefer the terminal? The [setup wizard](#1-one-liner-recommended) (`make wizard` in a checkout) has the same settings.
 
-Open preferences via: `gnome-extensions prefs desktop-widget@samvivan` or panel menu → Desktop Widget → (gear/extension settings if available).
+Open preferences via: `gnome-extensions prefs desktop-widget@samvivan` or right-click a widget → `Widget Settings`.
 
 ### General
 - **Monitor** – target monitor (-1 = primary)
@@ -128,7 +130,11 @@ Open preferences via: `gnome-extensions prefs desktop-widget@samvivan` or panel 
 ### Photos
 - **Photo source** – `Immich + local (fallback)`, `Immich only`, `Local only`
 - **Change interval (minutes)** – 1–1440 minutes (default 30)
+- **Local photos** – read from your Pictures and Downloads folders, up to four folders deep
 - **Immich** – Server URL, API key, scope (`All photos`, `Favorites only`, `Specific album`), album dropdown, image quality (`Preview` recommended / `Thumbnail` / `Full size`)
+
+### Calendar
+- Pick which calendars the Calendar and Agenda widgets read. Turning every calendar off shows all of them
 
 ### Bambu Lab
 - **Bridge URL** – base URL of the `bambu-bridge` service (e.g. `https://bambu.example.com`)
@@ -136,16 +142,17 @@ Open preferences via: `gnome-extensions prefs desktop-widget@samvivan` or panel 
 - **Refresh interval (seconds)** – 3–300 seconds (default 5)
 - **Print notifications** – notify when the printer connects or disconnects, and when a print starts, resumes, pauses, finishes or fails (notifications are not controls)
 - **Test connection** – checks the bridge `/health` endpoint and printer connectivity
-- **Animated face** – when the bridge is reachable but the printer is offline (or the bridge is unreachable), show a dasai-mochi face (two big eyes + a small mouth) instead of a plain message. The face also mirrors the laptop's own vitals: chip ≥ 60 °C → flushed/panting with sweat and steam, battery ≤ 20 % (unplugged) → sleepy, charging → sparkly and happy, high CPU load → dizzy
+- **Animated face** – when the bridge is reachable but the printer is offline (or the bridge is unreachable), show a dasai-mochi face (two big eyes + a small mouth) instead of a plain message. The face also mirrors the laptop's own vitals: chip ≥ 60 °C → flushed/panting with sweat and steam, battery ≤ 20 % (unplugged) → sleepy, charging → sparkly and happy, high CPU load → dizzy. The limits can be changed
 - **Always show the face** – show it even when the printer is online or the bridge is unreachable (good for testing / decoration)
 - **Show the face while printing** – replace the job details with the face so it reacts to the printer's own events: printing → content/smiling with a gentle bob, paused → worried (sweat + worried mouth), failed → panicked (alarm rings, dizzy eyes, shake), finished → happy with sparkles
 - **Use system accent colour / Face colour** – colour the face with the GNOME accent or a custom colour
+- **Hot above / Sleepy below / Busy above / Overloaded above** – the temperature, battery, CPU and RAM levels the face reacts to
 - **Caption** – text shown under the face (leave empty to hide; while printing this is replaced by the live state and progress)
 
 ### Music
 - **Show lyrics** – fetch time-synced lyrics from [lrclib.net](https://lrclib.net) and highlight the current line. Each lookup sends the track title, artist, album, and duration to lrclib.net. Lyrics are cached under `~/.cache/desktop-widget/lyrics/`, so each song is downloaded only once
 - **Lyrics offset (ms)** – shift the lyric timing (−5000–5000 ms) to line it up with the audio
-- The widget follows whatever app is currently playing over MPRIS (Spotify, Rhythmbox, Firefox, mpv, …), showing title, artist, album art, a progress bar and a decorative bar visualizer. It has no playback controls by design — use your media-control extension or the app itself
+- The widget follows whatever app is currently playing over MPRIS (Spotify, Rhythmbox, Firefox, mpv, …), showing title, artist, album art and a progress bar. It has no playback controls by design — use your media-control extension or the app itself
 
 ### Developer
 - **Enable developer mode** – reveals testing controls without needing real conditions (no need to stress the CPU, plug in the charger or drain the battery)
@@ -213,6 +220,10 @@ See [`homelab/bambu-bridge/README.md`](homelab/bambu-bridge/README.md) for full 
 | `bambu-face-online` | `b` | `false` | Show the face while printing (reacts to print events) |
 | `bambu-offline-color` | `s` | `''` | Face colour hex (empty = system accent) |
 | `bambu-offline-caption` | `s` | `'Printer is napping…'` | Caption under the face (empty = hidden) |
+| `bambu-hot-temp` | `i` | `60` | Temperature (°C) from which the face looks hot (30–110) |
+| `bambu-low-battery` | `i` | `20` | Battery (%) at or below which the face looks sleepy |
+| `bambu-high-load` | `i` | `85` | CPU load (%) from which the face looks busy |
+| `bambu-high-ram` | `i` | `90` | RAM use (%) from which the face looks overloaded |
 | `dev-mode` | `b` | `false` | Developer mode: reveal testing controls |
 | `bambu-dev-mood` | `s` | `'auto'` | Force the face mood (auto/chill/hot/sleepy/charging/busy/overload/printing/paused/error/done) |
 | `bambu-dev-cycle` | `b` | `false` | Cycle through every face mood automatically |
@@ -235,6 +246,8 @@ curl -fsSL https://raw.githubusercontent.com/SamVivan1/samvivan-gnome-widget/mai
 
 ### 2) Other ways
 
+The [setup wizard](#1-one-liner-recommended) can remove the extension too, with or without its settings.
+
 ```bash
 # via the installer's flag
 curl -fsSL https://raw.githubusercontent.com/SamVivan1/samvivan-gnome-widget/main/install.sh | bash -s -- --uninstall
@@ -249,6 +262,7 @@ make uninstall      # removes the extension
 ## Troubleshooting
 
 - **Widgets don't appear after install**: Wayland requires logout/login. Also check `gnome-extensions list --enabled`.
+- **The installer does not open the wizard**: Install `python3-gi` and run it in a terminal without options. The wizard's System check page lists what else is missing.
 - **Photos stay same / don't rotate**: Check interval and source in Preferences → Photos. For Immich, verify URL/API key reachability.
 - **Immich shows "Album list unavailable"**: Server URL or API key wrong; check network/firewall. Albums load with 600ms debounce after changes.
 - **Bambu widget says "Configure…"**: Set the bridge URL and token in Preferences → Bambu Lab and use **Test connection**.
@@ -273,16 +287,17 @@ make uninstall      # removes the extension
 ├── stylesheet.css        # Global styles
 ├── schemas/              # GSettings schema
 ├── po/                   # gettext translations (POTFILES.in, LINGUAS, *.po)
-├── tests/                # node --test unit tests (gi-free logic)
+├── tests/                # node --test unit tests (gi-free logic) + Python tests for tools/
 ├── lib/
 │   ├── bambuData.js      # polls the Bambu bridge, caches + refreshes status
 │   ├── bambuNotify.js    # pure printer-state -> notification mapping (testable without gi)
 │   ├── bambuStatus.js    # pure status signature (change detection)
 │   ├── calendarData.js   # runs tools/eds_events.py, caches + refreshes events
 │   ├── geometry.js       # pure layout/fraction math (testable without gi)
+│   ├── glass.js          # liquid glass panes: blur, edge refraction, lit rim
 │   ├── lyrics.js         # pure LRC parsing + active-line lookup (testable without gi)
 │   ├── lyricsClient.js   # lrclib.net fetch + on-disk lyrics cache
-│   ├── weatherLogic.js  # pure hourly/daily forecast selection
+│   ├── weatherLogic.js   # pure hourly/daily forecast selection
 │   ├── mood.js           # pure face-mood conditions + thresholds
 │   ├── mpris.js          # MPRIS (now-playing) provider over D-Bus
 │   └── notifier.js       # message-tray notifications with an extension-owned source
@@ -308,6 +323,8 @@ make uninstall      # removes the extension
 make check        # ESM parse check for every tracked .js file
 make test         # node --test tests/*.test.mjs (pure logic, no gi needed)
 make test-calendar # calendar helper tests (needs the EDS packages above)
+make test-wizard  # setup wizard tests (no gi needed)
+make wizard       # open the setup wizard from the checkout
 make pot          # regenerate po/desktop-widget.pot (needs gettext)
 make update-po    # merge new strings into po/*.po
 make translations # compile po/*.po into locale/<lang>/LC_MESSAGES/*.mo
@@ -343,9 +360,13 @@ And provide:
 
 ### Testing (nested headless shell)
 ```bash
-mkdir -p /tmp/opencode/xrt && chmod 700 /tmp/opencode/xrt
-XDG_RUNTIME_DIR=/tmp/opencode/xrt dbus-run-session -- gnome-shell --headless 2>&1 | tail -30
+T=$(mktemp -d)
+env HOME="$T" XDG_RUNTIME_DIR="$T" XDG_CONFIG_HOME="$T/.config" XDG_DATA_HOME="$T/.local/share" XDG_CACHE_HOME="$T/.cache" \
+  dbus-run-session -- bash -c './install.sh --force; timeout 20 gnome-shell --headless' 2>&1 | tail -30
 ```
+Set `HOME` and the `XDG_*` folders before `dbus-run-session`, as above. With only
+`XDG_RUNTIME_DIR` changed, the test shell reads and writes your real GNOME settings.
+
 (Useful to catch JS errors without breaking your live session.)
 
 ## Credits

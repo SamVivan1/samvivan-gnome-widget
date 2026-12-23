@@ -37,7 +37,7 @@ fi
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --uninstall) uninstall_mode=1; shift ;;
-    --branch) branch="$2"; shift 2 ;;
+    --branch) branch="${2:?--branch needs a branch name}"; shift 2 ;;
     --force) force=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown arg: $1"; usage; exit 1 ;;

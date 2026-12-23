@@ -18,6 +18,7 @@ EOF
 }
 
 purge=0
+failed=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -39,9 +40,12 @@ else
 fi
 
 if (( purge )); then
-  if command -v dconf >/dev/null 2>&1; then
-    dconf reset -f "$DCONF_PATH" 2>/dev/null || true
+  if command -v dconf >/dev/null 2>&1 && dconf reset -f "$DCONF_PATH"; then
     echo "Reset settings: $DCONF_PATH"
+  else
+    echo "Could not erase the saved settings, including the Immich API key and the bridge token."
+    echo "Install dconf (package dconf-cli or dconf), then run: dconf reset -f $DCONF_PATH"
+    failed=1
   fi
 
   if [[ -d "$CACHE_DIR" ]]; then
@@ -58,3 +62,4 @@ if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
 else
   echo "On X11, try: Alt+F2 → 'r' → Enter (or logout/login)."
 fi
+exit "$failed"

@@ -48,6 +48,16 @@ const STATE_COLORS = {
 	IDLE: null,
 };
 
+// The same hues, bright enough to read on dark glass.
+const DARK_STATE_COLORS = {
+	RUNNING: '#57e389',
+	PAUSE: '#f8c33c',
+	FINISH: '#81bbff',
+	FAILED: '#ff8a86',
+	PREPARE: '#dc9df0',
+	SLICING: '#6fd6e6',
+};
+
 function clampProgress(value) {
 	const number = Number(value);
 
@@ -1744,7 +1754,7 @@ function buildJobView({body, widget, createLabel, theme, sizeForWidget, status})
 	const printer = status.printer ?? {};
 	const progress = clampProgress(job.progress);
 	const state = String(job.state || 'IDLE').toUpperCase();
-	const color = STATE_COLORS[state] ?? theme.accent;
+	const color = (theme.dark ? DARK_STATE_COLORS : STATE_COLORS)[state] ?? theme.accent;
 	const fileName = job.file || job.subtask || _('No active print');
 	const remaining = formatRemaining(job.remaining_min);
 

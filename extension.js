@@ -665,7 +665,8 @@ class WidgetController {
       return;
     };
 
-    this._widgets = this._parseWidgets(this._undoLayout);
+    // Empty means the default layout was showing.
+    this._widgets = this._undoLayout ? this._parseWidgets(this._undoLayout) : cloneDefaultWidgets();
     this._undoLayout = null;
     this._saveWidgets();
     this._rebuildWidgets();
