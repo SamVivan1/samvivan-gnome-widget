@@ -1164,3 +1164,48 @@ msgstr "Buka Weather untuk mengatur lokasi"
 #: widgets/weather/widget.js:225
 msgid "Current weather conditions"
 msgstr "Kondisi cuaca saat ini"
+
+#: extension.js
+msgid "Resize widget"
+msgstr "Ubah ukuran widget"
+
+#: extension.js
+msgid "Small"
+msgstr "Kecil"
+
+#: extension.js
+msgid "Medium"
+msgstr "Sedang"
+
+#: extension.js
+msgid "Large"
+msgstr "Besar"
+
+#: extension.js
+msgid "Done Editing"
+msgstr "Selesai Mengedit"
+
+#: extension.js
+msgid "Undo Last Change"
+msgstr "Urungkan Perubahan Terakhir"
+
+#: extension.js
+msgid "Widget Settings"
+msgstr "Pengaturan Widget"
+
+#: extension.js
+msgid "Remove Widget"
+msgstr "Hapus Widget"
+
+#: extension.js
+msgid "Click to undo"
+msgstr "Klik untuk mengurungkan"
+
+#: extension.js
+#, javascript-format
+msgid "%s widget removed"
+msgstr "Widget %s dihapus"
+
+#: extension.js
+msgid "Widgets reset to the default layout"
+msgstr "Widget dikembalikan ke tata letak bawaan"

@@ -10,6 +10,8 @@ import {
 	positionForFractions,
 	rectForWidget,
 	rectsOverlap,
+	resizedLength,
+  roundedSquareEdge,
 } from '../lib/geometry.js';
 
 const SIZES = {
@@ -84,4 +86,23 @@ test('rectForWidget and rectsOverlap honour the gap', () => {
 	assert.deepEqual(a, {x: 0, y: 0, width: 220, height: 220});
 	assert.equal(rectsOverlap(a, b, 14), true);
 	assert.equal(rectsOverlap(a, rectForWidget({size: 'small', x: 300, y: 0}, SIZES), 14), false);
+});
+
+test('roundedSquareEdge follows the flat sides and cuts the corners', () => {
+  assert.equal(roundedSquareEdge(1, 0, 100, 20), 100);
+  assert.equal(roundedSquareEdge(0, -1, 100, 20), 100);
+  const diagonal = roundedSquareEdge(Math.SQRT1_2, Math.SQRT1_2, 100, 20);
+  assert.ok(Math.abs(diagonal - (80 * Math.SQRT2 + 20)) < 1e-9);
+});
+
+test('resizedLength prefers preset sizes, then the grid, within the limits', () => {
+	const options = {min: 180, max: 700, guides: [220, 454], gridSize: 25};
+
+	assert.equal(resizedLength(228, options), 220);
+	assert.equal(resizedLength(445, options), 454);
+	assert.equal(resizedLength(310, options), 300);
+	assert.equal(resizedLength(20, options), 180);
+	assert.equal(resizedLength(900, options), 700);
+	assert.equal(resizedLength(228, {...options, snapToGrid: false}), 228);
+	assert.equal(resizedLength(300, {...options, max: 100}), 180);
 });

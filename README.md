@@ -13,15 +13,17 @@ If Desktop Widget is useful to you, consider [supporting its development with a 
 ## Features
 
 - **Clock** – Clean digital time display
-- **Calendar** – Month view at a glance, with a dot under every day that has events (1–3 dots, bar for more)
+- **Calendar** – Month view that scales with the widget, with a dot under every day that has events (1–3 dots, bar for more)
 - **Agenda** – Today's schedule and the upcoming week from your Evolution/Online Accounts calendars, with public holidays highlighted. Resize it to show more or fewer days.
-- **Weather** – Uses GNOME Weather locations
+- **Weather** – Uses GNOME Weather locations. Wide widgets add an hourly forecast, tall ones the next five days
 - **Photos** – Rotate local images or random photos from your Immich library, with automatic fallback. Supports all photos, favorites-only, or a specific album. Configurable interval and image quality.
 - **Battery** – System battery + GSConnect phone battery (when available). Devices slide in from the right when they connect and drop away when they disconnect, keeping a stable connect order (respects GNOME reduce-motion).
  - **Bambu Lab** – Live 3D printer progress (state, file, remaining time, layer, temperatures, AMS) from a self-hosted bridge that talks to your printer over the LAN
  - **Music** – Shows what other apps are playing over MPRIS (title, artist, album art, progress) with a decorative bar visualizer and time-synced lyrics fetched from [lrclib.net](https://lrclib.net) and cached locally
  - **Placement** – Drag, resize, snap-to-grid, configurable grid gap, multi-monitor support (`-1` = primary)
+- **Liquid glass** – Widgets are panes of frosted glass: blurred wallpaper, light-bending edges and a lit rim, in light and dark style. Turns solid when GNOME's High Contrast is on.
 - **Behavior** – Edit/Hide-all modes, widget opacity (10–100%), optional top-panel icon
+- **Right-click menu** – Pick a preset size, edit, undo the last layout change, open settings or remove a widget, straight from the widget
 - **Panel menu** – Quick toggle/edit/add/reset widgets from the top bar
 
 ## Requirements
@@ -53,8 +55,30 @@ crashes the shell when those objects are freed.
 curl -fsSL https://raw.githubusercontent.com/SamVivan1/samvivan-gnome-widget/main/install.sh | bash
 ```
 
-Options:
-- `--force` to reinstall over an existing install
+In a terminal this opens the **setup wizard**. It checks your system, installs the
+extension, and lets you pick widgets on a map of your desktop and connect your
+calendars, Immich server and Bambu bridge. Every change is saved right away, and a
+running shell shows it immediately. Open it again whenever you want to change
+settings, update or uninstall:
+
+```bash
+python3 ~/.local/share/gnome-shell/extensions/desktop-widget@samvivan/tools/wizard.py
+```
+
+| Key | Action |
+|---|---|
+| `↑` `↓` / `←` `→` | move between rows / change the value |
+| `Enter`, `Space` | edit, press or toggle |
+| `Tab`, `PgUp` `PgDn` | page list / previous and next page |
+| `R` | back to the default value |
+| `Q` | quit |
+
+The mouse works too. The wizard needs `python3-gi` (`python3-gobject` on Fedora,
+`python-gobject` on Arch). Without it, or without a terminal, the script installs
+directly.
+
+Options (these skip the wizard):
+- `--force` to install or reinstall
 - `--uninstall` to remove it
 - `--branch <name>` to install the source of a branch instead of the latest release
 
@@ -83,11 +107,13 @@ GNOME Shell on Wayland does not support `Alt+F2 → r`. **Log out and back in** 
 
 1. Log out/in after install
 2. Panel menu (top bar → Desktop Widget) → `Add <Widget>` to add widgets
-3. Enable `Edit Widgets` to drag and resize. Widgets can be added or removed from the Widgets page in Preferences too.
+3. Enable `Edit Widgets` (panel menu, or right-click any widget) to drag widgets, and pull the handle in the bottom-right corner to resize them. Removing or resetting widgets shows a notification you can click to undo; `Undo Last Change` in the right-click menu takes back the last move, resize, addition or removal. Widgets can be added or removed from the Widgets page in Preferences too.
 4. `Hide All Widgets` to temporarily hide everything without losing layout
 5. `Reset Default Widgets` to restore defaults
 
 ## Preferences
+
+Prefer the terminal? The [setup wizard](#1-one-liner-recommended) (`make wizard` in a checkout) has the same settings.
 
 Open preferences via: `gnome-extensions prefs desktop-widget@samvivan` or panel menu → Desktop Widget → (gear/extension settings if available).
 
@@ -235,7 +261,7 @@ make uninstall      # removes the extension
 ### Structure
 ```
 .
-├── install.sh            # one-liner installer
+├── install.sh            # one-liner installer, opens tools/wizard.py in a terminal
 ├── uninstall.sh          # one-liner uninstaller (--purge to wipe data)
 ├── Makefile              # make check/test/install/uninstall/pack (+ i18n targets)
 ├── package.json          # node --test entry point (dev only, not packaged)
@@ -256,11 +282,13 @@ make uninstall      # removes the extension
 │   ├── geometry.js       # pure layout/fraction math (testable without gi)
 │   ├── lyrics.js         # pure LRC parsing + active-line lookup (testable without gi)
 │   ├── lyricsClient.js   # lrclib.net fetch + on-disk lyrics cache
+│   ├── weatherLogic.js  # pure hourly/daily forecast selection
 │   ├── mood.js           # pure face-mood conditions + thresholds
 │   ├── mpris.js          # MPRIS (now-playing) provider over D-Bus
 │   └── notifier.js       # message-tray notifications with an extension-owned source
 ├── tools/
-│   └── eds_events.py     # EDS -> JSON helper (separate process, avoids shell crash)
+│   ├── eds_events.py     # EDS -> JSON helper (separate process, avoids shell crash)
+│   └── wizard.py         # terminal setup wizard (install, settings, uninstall)
 ├── widgets/
 │   ├── clock/            # type/label/stylesheet/defaultSize + render/cleanup/style
 │   ├── calendar/         # month view + event dots

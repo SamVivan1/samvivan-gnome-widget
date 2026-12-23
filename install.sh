@@ -10,9 +10,11 @@ ZIP="${EXT}.shell-extension.zip"
 usage() {
   cat <<EOF
 Usage: install.sh [options]
+  (no options)  Open the setup wizard in the terminal, or install directly
+                when there is no terminal, python3 or PyGObject
   --uninstall   Uninstall extension
   --branch BR   Install the source of a branch instead of the latest release
-  --force       Reinstall even if exists
+  --force       Install or reinstall without the wizard
   -h, --help    Show help
 EOF
 }
@@ -20,6 +22,17 @@ EOF
 uninstall_mode=0
 force=0
 branch=""
+wizard_python=""
+
+# Piped installs (curl … | bash) keep the script on stdin, so ask the terminal itself.
+if [[ $# -eq 0 && "${TERM:-dumb}" != "dumb" ]] && { : </dev/tty >/dev/tty; } 2>/dev/null; then
+  for candidate in python3 /usr/bin/python3; do
+    if "$candidate" -c 'import curses, gi' 2>/dev/null; then
+      wizard_python="$candidate"
+      break
+    fi
+  done
+fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -44,11 +57,15 @@ if (( uninstall_mode )); then
   exit 0
 fi
 
-if [[ -d "$EXT_DIR" && $force -eq 0 ]]; then
-  echo "Extension already installed: $EXT_DIR"
-  echo "Run with --force to reinstall, or --uninstall to remove."
-  exit 0
-fi
+stop_if_installed() {
+  if [[ -d "$EXT_DIR" && $force -eq 0 ]]; then
+    echo "Extension already installed: $EXT_DIR"
+    echo "Run with --force to reinstall, or --uninstall to remove."
+    exit 0
+  fi
+}
+
+[[ -n "$wizard_python" ]] || stop_if_installed
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -76,13 +93,21 @@ else
   SRCDIR=$(dirname "$metadata")
 fi
 
+if [[ -n "$wizard_python" ]]; then
+  if [[ -f "$SRCDIR/tools/wizard.py" ]]; then
+    "$wizard_python" "$SRCDIR/tools/wizard.py" </dev/tty >/dev/tty
+    exit
+  fi
+  stop_if_installed
+fi
+
 # Build the new copy first, so a failure leaves the installed version alone.
 stage="$WORK/stage"
 mkdir -p "$stage"
-if [[ -f "$SRCDIR/install.sh" ]]; then
+if [[ -d "$SRCDIR/po" ]]; then
   # Source tree: take the runtime files only.
   for item in extension.js prefs.js logger.js workspaceIntegration.js metadata.json \
-    stylesheet.css LICENSE lib widgets tools schemas; do
+    stylesheet.css LICENSE install.sh uninstall.sh lib widgets tools schemas; do
     cp -R "$SRCDIR/$item" "$stage/"
   done
   if [[ -d "$SRCDIR/locale" ]]; then

@@ -7,13 +7,10 @@
 }
 
 .widget-media-left {
-	width: 132px;
 	spacing: 6px;
 }
 
 .widget-media-art {
-	width: 124px;
-	height: 124px;
 	border-radius: 16px;
 	background-color: rgba(127, 127, 127, 0.10);
 	background-size: cover;
@@ -27,7 +24,6 @@
 }
 
 .widget-media-art-icon {
-	icon-size: 48px;
 	color: rgba(127, 127, 127, 0.6);
 }
 
@@ -68,7 +64,7 @@
 .widget-media-lyric-line {
 	font-size: 15px;
 	font-weight: 600;
-	line-height: 1.35;
+	line-height: 1.35em;
 	text-align: center;
 	color: rgba(127, 127, 127, 0.9);
 	padding: 7px 0;
@@ -81,7 +77,7 @@
 .widget-media-lyric-plain {
 	font-size: 12px;
 	font-weight: 400;
-	line-height: 1.4;
+	line-height: 1.4em;
 	text-align: center;
 	color: rgba(127, 127, 127, 1);
 }

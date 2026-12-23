@@ -1581,7 +1581,7 @@ const MochiFace = GObject.registerClass(
 
 			this._applyFaceTransforms(cr, w, h, now, active, stress, bob);
 
-			const eyeH = Math.min(0.42 * h, 0.92 * w);
+			const eyeH = Math.min(0.42 * h, 0.32 * w);
 			const eyeW = eyeH * 0.5;
 			const eyeY = 0.45 * h + this._lookY * eyeH * 0.07 - (active.includes('hot') ? 0.02 * h : 0);
 			const leftX = 0.32 * w + this._lookX * eyeW * 0.22;
@@ -1734,6 +1734,9 @@ function buildAmsRow(createLabel, theme, filament) {
 	return row;
 };
 
+// Narrower widgets show the ring with a two-line summary instead of the details.
+const JOB_DETAILS_MIN_WIDTH = 340;
+
 function buildJobView({body, widget, createLabel, theme, sizeForWidget, status}) {
 	const [width, height] = sizeForWidget(widget);
 	const job = status.job ?? {};
@@ -1742,6 +1745,33 @@ function buildJobView({body, widget, createLabel, theme, sizeForWidget, status})
 	const progress = clampProgress(job.progress);
 	const state = String(job.state || 'IDLE').toUpperCase();
 	const color = STATE_COLORS[state] ?? theme.accent;
+	const fileName = job.file || job.subtask || _('No active print');
+	const remaining = formatRemaining(job.remaining_min);
+
+	if (width < JOB_DETAILS_MIN_WIDTH) {
+		const size = Math.round(Math.max(80, Math.min(height - 92, width - 60)));
+		const summary = [stateLabel(state) || state, remaining].filter(Boolean).join(' · ');
+		const ring = buildRing(progress, color, theme, size, createLabel);
+
+		ring.x_align = Clutter.ActorAlign.CENTER;
+		body.add_child(new St.Widget({y_expand: true}));
+		body.add_child(ring);
+
+		for (const [text, styleClass, labelColor] of [
+			[fileName, 'widget-bambu-name', theme.text],
+			[summary, 'widget-bambu-meta-text', theme.muted],
+		]) {
+			const line = createLabel(text, styleClass, `color: ${labelColor};`);
+
+			line.x_align = Clutter.ActorAlign.CENTER;
+			line.clutter_text.set_line_wrap(false);
+			body.add_child(line);
+		};
+
+		body.add_child(new St.Widget({y_expand: true}));
+		return;
+	};
+
 	const ringSize = Math.round(Math.min(Math.max(96, height - 96), Math.max(96, width * 0.44)));
 
 	const mainRow = new St.BoxLayout({
@@ -1775,12 +1805,10 @@ function buildJobView({body, widget, createLabel, theme, sizeForWidget, status})
 	header.add_child(badge);
 	info.add_child(header);
 
-	const file = createLabel(job.file || job.subtask || _('No active print'), 'widget-bambu-file', `color: ${theme.text};`);
+	const file = createLabel(fileName, 'widget-bambu-file', `color: ${theme.text};`);
 
 	file.clutter_text.set_line_wrap(false);
 	info.add_child(file);
-
-	const remaining = formatRemaining(job.remaining_min);
 
 	if (remaining) {
 		info.add_child(buildMetaRow(createLabel, theme, 'alarm-symbolic', remaining));

@@ -26,6 +26,14 @@ test-bridge:
 test-calendar:
 	@python3 -m unittest tests/test_eds_events.py
 
+.PHONY: test-wizard
+test-wizard:
+	@python3 -m unittest tests/test_wizard.py
+
+.PHONY: wizard
+wizard:
+	@python3 tools/wizard.py
+
 .PHONY: pot
 pot:
 	@command -v xgettext >/dev/null 2>&1 || { echo "xgettext not found (install gettext)"; exit 1; }

@@ -40,6 +40,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends python3-gi gir1.2-ecal-2.0 gir1.2-edataserver-1.2 gir1.2-ical-3.0
           /usr/bin/python3 -m unittest tests/test_eds_events.py
 
+      - name: Unit tests (wizard)
+        run: /usr/bin/python3 -m unittest tests/test_wizard.py
+
       - name: Validate translations
         run: |
           sudo apt-get update

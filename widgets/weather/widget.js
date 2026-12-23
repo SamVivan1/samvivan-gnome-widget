@@ -3,8 +3,10 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GWeather from 'gi://GWeather';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
+import { dailyForecast, hourlyForecast } from '../../lib/weatherLogic.js';
 import { warn } from '../../logger.js';
 
 export const type = 'weather';
@@ -14,6 +16,12 @@ export const appIds = ['org.gnome.Weather.desktop'];
 export const settingsSchema = 'org.gnome.Weather';
 export const cacheTtlMs = 10 * 60 * 1000;
 export const defaultSize = 'small';
+
+// From these sizes on there is room for the hourly strip and the daily list.
+const HOURLY_MIN_WIDTH = 360;
+const DAILY_MIN_HEIGHT = 360;
+const HOUR_WIDTH = 68;
+const DAY_HEIGHT = 30;
 
 export function style(theme) {
 	return `color: ${theme.text};`;
@@ -60,16 +68,31 @@ export function infoForLocation(location) {
 
 export function weatherFromInfo(info, location, displayName = null) {
 	const currentInfo = currentConditionsInfo(info);
+	// Some stations report a temperature but no sky; the forecast knows better than "Unknown".
+	const skyInfo = hasConditions(currentInfo) ? currentInfo : currentForecastInfo(info);
 	const locationName = currentInfo.get_location_name();
 	const apparent = formatTemperature(currentInfo.get_apparent());
 
 	return {
 		temp: formatTemperature(currentInfo.get_temp()),
-		summary: cleanSummary(currentInfo.get_weather_summary(), locationName),
+		summary: hasConditions(skyInfo) ? cleanSummary(skyInfo.get_weather_summary(), locationName) : '',
 		location: displayName || location.get_city_name() || locationName,
-		icon: currentInfo.get_icon_name() || 'weather-clear',
+		icon: skyInfo.get_icon_name() || 'weather-clear',
 		feelsLike: apparent && apparent !== '--' ? _('It feels like %s').format(apparent) : null,
+		forecast: forecastEntries(info),
 	};
+};
+
+function hasConditions(info) {
+	return info.get_value_sky()[0] || info.get_value_conditions()[0];
+};
+
+function forecastEntries(info) {
+	return (info.get_forecast_list() ?? []).map(forecast => ({
+		time: (forecastUpdateTime(forecast) ?? 0) * 1000,
+		temp: temperatureValue(forecast.get_temp()),
+		icon: forecast.get_icon_name() || 'weather-clear',
+	})).filter(entry => entry.time > 0 && entry.temp !== null);
 };
 
 function currentConditionsInfo(info) {
@@ -106,17 +129,16 @@ function currentForecastInfo(info) {
 	return bestPast?.forecast ?? bestFuture?.forecast ?? info;
 };
 
+function temperatureValue(temperature) {
+	const match = String(temperature ?? '').match(/-?\d+(?:[.,]\d+)?/);
+
+	return match ? Number(match[0].replace(',', '.')) : null;
+};
+
 function formatTemperature(temperature) {
-	const text = String(temperature ?? '--').trim();
-	const match = text.match(/-?\d+(?:[.,]\d+)?/);
+	const value = temperatureValue(temperature);
 
-	if (!match) {
-		return '--';
-	};
-
-	const value = Number(match[0].replace(',', '.'));
-
-	return Number.isFinite(value) ? `${Math.round(value)}°` : '--';
+	return value === null ? '--' : `${Math.round(value)}°`;
 };
 
 function cleanSummary(summary, locationName) {
@@ -131,28 +153,6 @@ function cleanSummary(summary, locationName) {
 	const separator = summary.indexOf(': ');
 
 	return separator >= 0 ? summary.slice(separator + 2) : summary;
-};
-
-function fallbackIcon(text) {
-	const lower = String(text || '').toLowerCase();
-
-	if (lower.includes('thunder') || lower.includes('storm')) {
-		return 'weather-storm';
-	};
-	if (lower.includes('snow') || lower.includes('ice')) {
-		return 'weather-snow';
-	};
-	if (lower.includes('rain') || lower.includes('shower') || lower.includes('drizzle')) {
-		return 'weather-showers';
-	};
-	if (lower.includes('fog') || lower.includes('mist') || lower.includes('haze')) {
-		return 'weather-fog';
-	};
-	if (lower.includes('cloud') || lower.includes('overcast')) {
-		return 'weather-few-clouds';
-	};
-
-	return 'weather-clear';
 };
 
 function fullColorWeatherIcon(iconName) {
@@ -177,74 +177,192 @@ function fullColorWeatherIcon(iconName) {
 	return null;
 };
 
-export function render({body, widget, createLabel, theme, weather, weatherLocation}) {
-	const detail = widget.data.detail || _('Weather unavailable');
-	const renderedWeather = weather ?? {
-		temp: formatTemperature(String(detail).split(/\s+/)[0] || '--'),
-		summary: String(detail).replace(/^\S+\s*/, '') || _('Open Weather to set a location'),
-		location: weatherLocation || widget.data.location || 'GNOME Weather',
-		icon: fallbackIcon(detail),
-		feelsLike: null,
+function weatherIcon(iconName, styleClass = 'widget-weather-icon') {
+	const gicon = fullColorWeatherIcon(iconName);
+
+	return new St.Icon({
+		style_class: styleClass,
+		style: 'icon-shadow: 0 2px 4px rgba(0, 0, 0, 0.42);',
+		x_align: Clutter.ActorAlign.START,
+		y_align: Clutter.ActorAlign.CENTER,
+		...(gicon ? {gicon} : {icon_name: iconName}),
+	});
+};
+
+function hourlyStrip(hours, createLabel, theme) {
+	const strip = new St.BoxLayout({style_class: 'widget-weather-hours', x_expand: true});
+
+	strip.layout_manager.homogeneous = true;
+
+	for (const hour of hours) {
+		const column = new St.BoxLayout({
+			orientation: Clutter.Orientation.VERTICAL,
+			style_class: 'widget-weather-hour',
+			x_expand: true,
+		});
+		const time = new Date(hour.time).toLocaleTimeString(undefined, {hour: 'numeric'});
+		const parts = [
+			createLabel(time, 'widget-weather-hour-time', `color: ${theme.muted};`),
+			weatherIcon(hour.icon),
+			createLabel(formatTemperature(hour.temp), 'widget-weather-hour-temp', `color: ${theme.text};`),
+		];
+
+		for (const part of parts) {
+			part.x_align = Clutter.ActorAlign.CENTER;
+			column.add_child(part);
+		};
+
+		strip.add_child(column);
 	};
+
+	return strip;
+};
+
+function dailyList(days, createLabel, theme) {
+	const list = new St.BoxLayout({
+		orientation: Clutter.Orientation.VERTICAL,
+		style_class: 'widget-weather-days',
+		x_expand: true,
+	});
+
+	for (const day of days) {
+		const row = new St.BoxLayout({style_class: 'widget-weather-day', x_expand: true});
+		const name = createLabel(
+			new Date(day.time).toLocaleDateString(undefined, {weekday: 'short'}),
+			'widget-weather-day-name',
+			`color: ${theme.text};`);
+		const low = createLabel(formatTemperature(day.low), 'widget-weather-day-temp', `color: ${theme.muted};`);
+		const high = createLabel(formatTemperature(day.high), 'widget-weather-day-temp', `color: ${theme.text};`);
+
+		for (const label of [name, low, high]) {
+			label.y_align = Clutter.ActorAlign.CENTER;
+		};
+
+		low.x_expand = false;
+		high.x_expand = false;
+		row.set_height(DAY_HEIGHT);
+		row.add_child(name);
+		row.add_child(weatherIcon(day.icon));
+		row.add_child(low);
+		row.add_child(high);
+		list.add_child(row);
+	};
+
+	return list;
+};
+
+function renderEmpty({body, createLabel, theme, weatherLocation}) {
+	const icon = new St.Icon({
+		icon_name: 'weather-few-clouds-symbolic',
+		style_class: 'widget-weather-empty-icon',
+		style: `color: ${theme.muted};`,
+		x_align: Clutter.ActorAlign.START,
+	});
+
+	body.add_child(icon);
+	body.add_child(new St.Widget({y_expand: true}));
+	body.add_child(createLabel(
+		weatherLocation || _('Weather'),
+		'widget-weather-summary',
+		`color: ${theme.text};`));
+
+	const hint = createLabel(
+		weatherLocation ? _('Weather unavailable') : _('Open Weather to set a location'),
+		'widget-weather-feels-like',
+		`color: ${theme.muted};`);
+
+	// An ellipsizing label keeps to one line; this one has to wrap in the small size.
+	hint.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
+	body.add_child(hint);
+};
+
+export function render({body, widget, createLabel, theme, weather, weatherLocation, sizeForWidget}) {
+	if (!weather) {
+		renderEmpty({body, createLabel, theme, weatherLocation});
+		return;
+	};
+
+	const [width, height] = sizeForWidget(widget);
+	const now = Date.now();
+	const hours = width >= HOURLY_MIN_WIDTH
+		? hourlyForecast(weather.forecast, now, {count: Math.floor((width - 30) / HOUR_WIDTH)})
+		: [];
+	const days = height >= DAILY_MIN_HEIGHT ? dailyForecast(weather.forecast, now) : [];
+	const wide = hours.length > 0;
+
 	const locationRow = new St.BoxLayout({
 		style_class: 'widget-weather-location-row',
 		x_align: Clutter.ActorAlign.START,
 	});
-	const locationIcon = new St.Icon({
-		icon_name: 'find-location-symbolic',
-		style_class: 'widget-weather-location-icon',
-		style: `color: ${theme.muted};`,
-		x_align: Clutter.ActorAlign.START,
-		y_align: Clutter.ActorAlign.CENTER,
-	});
 	const locationLabel = createLabel(
-		renderedWeather.location,
+		weather.location,
 		'widget-weather-location-name',
 		`color: ${theme.muted};`);
-	const bottomRow = new St.BoxLayout({
-		orientation: Clutter.Orientation.VERTICAL,
-		style_class: 'widget-weather-bottom',
-		x_expand: true,
-		x_align: Clutter.ActorAlign.START,
-	});
-	const iconParams = {
-		style_class: 'widget-weather-icon',
-		style: 'icon-shadow: 0 2px 4px rgba(0, 0, 0, 0.42);',
-		x_align: Clutter.ActorAlign.START,
-		y_align: Clutter.ActorAlign.CENTER,
-	};
-	const gicon = fullColorWeatherIcon(renderedWeather.icon);
-
-	if (gicon) {
-		iconParams.gicon = gicon;
-	} else {
-		iconParams.icon_name = renderedWeather.icon;
-	};
-
-	const icon = new St.Icon(iconParams);
-	icon.accessible_name = _('Current weather conditions');
-	const details = new St.BoxLayout({
-		orientation: Clutter.Orientation.VERTICAL,
-		style_class: 'widget-weather-details',
-		x_align: Clutter.ActorAlign.START,
-	});
 
 	locationLabel.x_expand = false;
 	locationLabel.clutter_text.set_line_wrap(false);
 	locationRow.add_child(locationLabel);
-	locationRow.add_child(locationIcon);
-	body.add_child(locationRow);
-	body.add_child(createLabel(renderedWeather.temp, 'widget-weather-temp', `color: ${theme.text};`));
-	body.add_child(new St.Widget({y_expand: true}));
+	locationRow.add_child(new St.Icon({
+		icon_name: 'find-location-symbolic',
+		style_class: 'widget-weather-location-icon',
+		style: `color: ${theme.muted};`,
+		y_align: Clutter.ActorAlign.CENTER,
+	}));
 
-	const summaryLabel = createLabel(renderedWeather.summary, 'widget-weather-summary', `color: ${theme.text};`);
-	summaryLabel.clutter_text.set_line_wrap(false);
-	details.add_child(summaryLabel);
-	if (renderedWeather.feelsLike) {
-		details.add_child(createLabel(renderedWeather.feelsLike, 'widget-weather-feels-like', `color: ${theme.muted};`));
+	const current = new St.BoxLayout({
+		orientation: Clutter.Orientation.VERTICAL,
+		x_expand: true,
+	});
+
+	current.add_child(locationRow);
+	current.add_child(createLabel(
+		weather.temp,
+		wide ? 'widget-weather-temp widget-weather-temp-wide' : 'widget-weather-temp',
+		`color: ${theme.text};`));
+
+	const align = wide ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
+	const conditions = new St.BoxLayout({
+		orientation: Clutter.Orientation.VERTICAL,
+		style_class: 'widget-weather-conditions',
+		x_align: align,
+	});
+	const icon = weatherIcon(weather.icon);
+
+	icon.accessible_name = _('Current weather conditions');
+	icon.x_align = align;
+	conditions.add_child(icon);
+
+	if (weather.summary) {
+		const summary = createLabel(weather.summary, 'widget-weather-summary', `color: ${theme.text};`);
+
+		summary.clutter_text.set_line_wrap(false);
+		summary.x_align = align;
+		conditions.add_child(summary);
 	};
 
-	bottomRow.add_child(icon);
-	bottomRow.add_child(details);
-	body.add_child(bottomRow);
+	if (weather.feelsLike) {
+		const feelsLike = createLabel(weather.feelsLike, 'widget-weather-feels-like', `color: ${theme.muted};`);
+
+		feelsLike.x_align = align;
+		conditions.add_child(feelsLike);
+	};
+
+	if (wide) {
+		const top = new St.BoxLayout({x_expand: true});
+
+		top.add_child(current);
+		top.add_child(conditions);
+		body.add_child(top);
+		body.add_child(new St.Widget({y_expand: true}));
+		body.add_child(hourlyStrip(hours, createLabel, theme));
+	} else {
+		body.add_child(current);
+		body.add_child(new St.Widget({y_expand: true}));
+		body.add_child(conditions);
+	};
+
+	if (days.length > 0) {
+		body.add_child(new St.Widget({y_expand: true}));
+		body.add_child(dailyList(days, createLabel, theme));
+	};
 };

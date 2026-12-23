@@ -26,6 +26,8 @@ const USABLE_PADDING = 30;
 const HEADER_HEIGHT = 30;
 const UPCOMING_DAYS = 2;
 const FILL_EXTRA_DAYS = 11;
+// Narrower than this, rows show only the start time to leave room for titles.
+const TIME_RANGE_MIN_WIDTH = 340;
 
 function formatHeader(date) {
 	return date.toLocaleDateString(undefined, {
@@ -43,11 +45,8 @@ function formatDay(date) {
 	});
 };
 
-function measureWidth(body, widget, sizeForWidget) {
-	if (body.width > 0) {
-		return body.width;
-	};
-
+// The allocated width lags behind while the widget is being resized.
+function measureWidth(widget, sizeForWidget) {
 	const [width] = sizeForWidget(widget);
 
 	return Math.max(50, width - 28);
@@ -57,7 +56,7 @@ function formatDayShort(date) {
 	return date.toLocaleDateString(undefined, {weekday: 'short'});
 };
 
-function eventTimeText(event, day) {
+function eventTimeText(event, day, compact) {
 	if (event.allDay) {
 		return _('All day');
 	};
@@ -74,7 +73,7 @@ function eventTimeText(event, day) {
 		return `${formatTime(event.startDate)} →`;
 	};
 
-	if (event.end > event.start + 60000) {
+	if (!compact && event.end > event.start + 60000) {
 		return formatTimeRange(event.startDate, event.endDate);
 	};
 
@@ -95,15 +94,17 @@ function dayHeaderText(entry) {
 	return date;
 };
 
-function eventRow(event, day, createLabel, theme, now) {
+function eventRow(event, day, createLabel, theme, now, compact) {
 	const row = new St.BoxLayout({
 		style_class: 'widget-agenda-row',
 		x_expand: true,
 	});
-	const timeClass = event.allDay
-		? 'widget-agenda-time widget-agenda-allday'
-		: 'widget-agenda-time';
-	const time = createLabel(eventTimeText(event, day), timeClass, `color: ${theme.muted};`);
+	const timeClass = [
+		'widget-agenda-time',
+		event.allDay ? 'widget-agenda-allday' : '',
+		compact ? 'widget-agenda-time-compact' : '',
+	].filter(Boolean).join(' ');
+	const time = createLabel(eventTimeText(event, day, compact), timeClass, `color: ${theme.muted};`);
 	const dot = new St.Widget({
 		style_class: 'widget-agenda-dot',
 		style: `background-color: ${event.sourceColor || theme.accent};`,
@@ -132,9 +133,9 @@ function eventRow(event, day, createLabel, theme, now) {
 	return row;
 };
 
-function renderEntry(entry, createLabel, theme, now) {
+function renderEntry(entry, createLabel, theme, now, compact) {
 	if (entry.kind === 'event') {
-		return eventRow(entry.event, entry.day, createLabel, theme, now);
+		return eventRow(entry.event, entry.day, createLabel, theme, now, compact);
 	};
 
 	if (entry.kind === 'day' || entry.kind === 'today') {
@@ -173,7 +174,8 @@ export function style(theme) {
 };
 
 export function render({body, widget, theme, createLabel, calendar, sizeForWidget}) {
-	const [, height] = sizeForWidget(widget);
+	const [widgetWidth, height] = sizeForWidget(widget);
+	const compact = widgetWidth < TIME_RANGE_MIN_WIDTH;
 	const usable = height - USABLE_PADDING - HEADER_HEIGHT;
 	const now = new Date();
 	const today = startOfDay(now);
@@ -216,14 +218,14 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 
 		nextLabel.clutter_text.set_line_wrap(false);
 		body.add_child(nextLabel);
-		nextCost = nextLabel.get_preferred_height(measureWidth(body, widget, sizeForWidget))[1];
+		nextCost = nextLabel.get_preferred_height(measureWidth(widget, sizeForWidget))[1];
 	};
 	const list = new St.BoxLayout({
 		orientation: Clutter.Orientation.VERTICAL,
 		style_class: 'widget-agenda-list',
 		x_expand: true,
 	});
-	const width = measureWidth(body, widget, sizeForWidget);
+	const width = measureWidth(widget, sizeForWidget);
 
 	// Attach the list before measuring so every actor has a theme node from
 	// the stage; measuring detached actors spams shell warnings and returns
@@ -235,7 +237,7 @@ export function render({body, widget, theme, createLabel, calendar, sizeForWidge
 	// of guessing from font sizes; guesses drift with locale, theme, and
 	// text-scaling and end up clipping real content.
 	const measured = entries.map(entry => {
-		const actor = renderEntry(entry, createLabel, theme, now);
+		const actor = renderEntry(entry, createLabel, theme, now, compact);
 
 		list.add_child(actor);
 		const height = actor.get_preferred_height(width)[1];

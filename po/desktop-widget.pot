@@ -1138,3 +1138,48 @@ msgstr ""
 #: widgets/weather/widget.js:225
 msgid "Current weather conditions"
 msgstr ""
+
+#: extension.js
+msgid "Resize widget"
+msgstr ""
+
+#: extension.js
+msgid "Small"
+msgstr ""
+
+#: extension.js
+msgid "Medium"
+msgstr ""
+
+#: extension.js
+msgid "Large"
+msgstr ""
+
+#: extension.js
+msgid "Done Editing"
+msgstr ""
+
+#: extension.js
+msgid "Undo Last Change"
+msgstr ""
+
+#: extension.js
+msgid "Widget Settings"
+msgstr ""
+
+#: extension.js
+msgid "Remove Widget"
+msgstr ""
+
+#: extension.js
+msgid "Click to undo"
+msgstr ""
+
+#: extension.js
+#, javascript-format
+msgid "%s widget removed"
+msgstr ""
+
+#: extension.js
+msgid "Widgets reset to the default layout"
+msgstr ""

@@ -5,13 +5,14 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import { roundedRect } from '../../lib/draw.js';
+import { roundedSquareEdge } from '../../lib/geometry.js';
+import { GLASS_RADIUS } from '../../lib/glass.js';
 
 export const type = 'clock';
 export function label() { return _('Clock'); };
 export const stylesheet = 'widgets/clock/stylesheet.css';
 export const defaultSize = 'small';
 
-const CLOCK_RADIUS = 26;
 const TICK_INSET = 16;
 
 
@@ -91,7 +92,7 @@ const AnalogClockFace = GObject.registerClass(
 			const hands = this._dark ? [1, 1, 1] : [0.12, 0.11, 0.16];
 			const centerDot = this._dark ? [0, 0, 0, 0.95] : [1, 1, 1, 0.95];
 
-			roundedRect(cr, 0, 0, width, height, CLOCK_RADIUS);
+			roundedRect(cr, 0, 0, width, height, GLASS_RADIUS);
 			cr.clip();
 			cr.setLineCap(1);
 
@@ -101,7 +102,7 @@ const AnalogClockFace = GObject.registerClass(
 				const dy = Math.sin(angle);
 				const major = tick % 5 === 0;
 				const tickLength = major ? 16 : 8;
-				const edgeDistance = halfEdge / Math.max(Math.abs(dx), Math.abs(dy));
+				const edgeDistance = roundedSquareEdge(dx, dy, halfEdge, GLASS_RADIUS - TICK_INSET);
 				const lineWidth = major ? 2.2 : 1.0;
 				const outer = edgeDistance + lineWidth;
 				const inner = outer - tickLength;
@@ -141,7 +142,7 @@ const AnalogClockFace = GObject.registerClass(
 );
 
 export function style(theme) {
-  return `border-radius: ${CLOCK_RADIUS}px; padding: 0px;`;
+  return 'padding: 0px;';
 };
 
 export function render({body, theme, animate = true}) {

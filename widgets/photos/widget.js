@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import Clutter from 'gi://Clutter';
 
 import * as Immich from './immich.js';
@@ -12,10 +13,11 @@ export const type = 'photos';
 export function label() { return _('Photos'); };
 export const stylesheet = 'widgets/photos/stylesheet.css';
 export const defaultSize = 'medium';
+// The picture covers the whole widget, so no blurred backdrop is needed behind it.
+export const opaque = true;
 
 const IMAGE_EXTENSIONS = ['.avif', '.bmp', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp'];
 const PHOTO_CACHE_TTL_MS = 60 * 1000;
-const PHOTO_RADIUS = 26;
 const DEFAULT_INTERVAL_SECONDS = 1800;
 const MIN_INTERVAL_SECONDS = 5;
 const MAX_INTERVAL_SECONDS = 24 * 60 * 60;
@@ -105,8 +107,7 @@ function picturePools(force = false) {
 	const picturesDir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ?? GLib.build_filenamev([homeDir, 'Pictures']);
 	const downloadsDir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) ?? GLib.build_filenamev([homeDir, 'Downloads']);
 	const searchRoots = [
-		GLib.build_filenamev([picturesDir, 'Camera']),
-		GLib.build_filenamev([picturesDir, 'Screenshots']),
+		picturesDir,
 		downloadsDir,
 	];
 
@@ -189,6 +190,8 @@ const PhotoFrame = GObject.registerClass(
 				: null;
 
 			if (this._hint) {
+				// An ellipsizing label keeps to one line and cuts the hint in small widgets.
+				this._hint.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
 				this.add_child(this._hint);
 			};
 
@@ -412,7 +415,7 @@ const PhotoFrame = GObject.registerClass(
 );
 
 export function style(theme) {
-  return `border-radius: ${PHOTO_RADIUS}px; padding: 0px;`;
+  return 'padding: 0px;';
 };
 
 export function render({body, widget, settings = null, createLabel = null, theme = null}) {
