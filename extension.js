@@ -30,11 +30,13 @@ import {
   positionForFractions as positionFromWidgetFractions,
   rectForWidget as widgetRect,
   rectsOverlap as rectsOverlapWithGap,
+  resizedLength,
   stripTransientWidgetFields as cleanWidgetForSave,
 } from './lib/geometry.js';
 import { enabledProviders } from './lib/widgetPresence.js';
 import { WIDGET_TYPES, widgetLabels as catalogWidgetLabels } from './lib/widgetCatalog.js';
 import { hexToCssRgba } from './lib/color.js';
+import { GLASS_RADIUS, GlassPane } from './lib/glass.js';
 import { backgroundGroup as getBackgroundGroup } from './lib/shellCompat.js';
 import { configureLogger, resetLogger, warn } from './logger.js';
 import { WorkspaceIntegration } from './workspaceIntegration.js';
@@ -52,6 +54,7 @@ const SMALL_WIDGET_SIZE = 220;
 const MEDIUM_WIDGET_WIDTH = SMALL_WIDGET_SIZE * 2 + GAP_DEFAULT;
 const MIN_WIDGET_WIDTH = 180;
 const MIN_WIDGET_HEIGHT = 160;
+const EDIT_CONTROL_SIZE = 32;
 const INTERFACE_SCHEMA = 'org.gnome.desktop.interface';
 
 const WIDGET_MODULES = [
@@ -260,6 +263,10 @@ class WidgetController {
     this._indicator = null;
     this._editItem = null;
     this._hideItem = null;
+    this._widgetMenu = null;
+    this._widgetMenuManager = null;
+    this._layoutNotifier = null;
+    this._undoLayout = null;
     this._layoutSettings = extension.getSettings();
     this._workspaceIntegration = new WorkspaceIntegration(() => this._monitorIndex());
     this._interfaceSettings = new Gio.Settings({schema_id: INTERFACE_SCHEMA});
@@ -321,6 +328,7 @@ class WidgetController {
       };
 
       this._lastLayoutJson = current;
+      this._undoLayout = null;
       this._widgets = this._loadWidgets();
       this._rebuildWidgets();
     });
@@ -435,6 +443,7 @@ class WidgetController {
     this._bambuUnsubscribe = this._bambuData.subscribe(() => this._refreshBambuViews());
     this._bambuNotifier = new Notifier('Desktop Widget', 'printer-symbolic');
     this._bambuLastStatus = null;
+    this._layoutNotifier = new Notifier('Desktop Widget', 'view-grid-symbolic');
 
     this._mprisData = new MprisData();
     this._mprisRenderKey = null;
@@ -477,6 +486,7 @@ class WidgetController {
 
     St.Settings.get().connectObject(
       'notify::enable-animations', () => this._refreshBambuViews(true),
+      'notify::high-contrast', () => this._rebuildWidgets(),
       this
     );
 
@@ -521,6 +531,9 @@ class WidgetController {
 
     this._bambuNotifier?.clear();
     this._bambuNotifier = null;
+
+    this._layoutNotifier?.clear();
+    this._layoutNotifier = null;
 
     this._mprisUnsubscribe?.();
     this._mprisUnsubscribe = null;
@@ -578,6 +591,8 @@ class WidgetController {
       .map(widget => {
         const size = WIDGET_SIZES[widget.size] ? widget.size : 'small';
         const [defaultWidth, defaultHeight] = WIDGET_SIZES[size];
+        // Old preset sizes; layouts saved since fractions exist may hold them on purpose.
+        const legacy = !Number.isFinite(widget.fx);
         const savedWidth = Number.isFinite(widget.width) ? widget.width : defaultWidth;
         const savedHeight = Number.isFinite(widget.height) ? widget.height : defaultHeight;
 
@@ -585,8 +600,8 @@ class WidgetController {
           id: String(widget.id),
           type: String(widget.type),
           size,
-          width: size === 'medium' && [440, 460].includes(savedWidth) ? defaultWidth : savedWidth,
-          height: [210, 440].includes(savedHeight) ? defaultHeight : savedHeight,
+          width: legacy && size === 'medium' && [440, 460].includes(savedWidth) ? defaultWidth : savedWidth,
+          height: legacy && [210, 440].includes(savedHeight) ? defaultHeight : savedHeight,
           x: Number.isFinite(widget.x) ? widget.x : 24,
           y: Number.isFinite(widget.y) ? widget.y : 80,
           hidden: widget.hidden === true,
@@ -622,7 +637,8 @@ class WidgetController {
     return serialized ? this._parseWidgets(serialized) : cloneDefaultWidgets();
   };
 
-  _saveWidgets() {
+  _saveWidgets({undoable = false} = {}) {
+    const previous = this._layoutSettings.get_string(LAYOUT_KEY);
     const monitor = this._monitor();
 
     if (monitor) {
@@ -636,8 +652,35 @@ class WidgetController {
 
     const serialized = JSON.stringify({widgets: this._widgets.map(cleanWidgetForSave)});
 
+    if (undoable && serialized !== previous) {
+      this._undoLayout = previous;
+    };
+
     this._lastLayoutJson = serialized;
     this._layoutSettings.set_string(LAYOUT_KEY, serialized);
+  };
+
+  _undoLayoutChange() {
+    if (this._undoLayout === null) {
+      return;
+    };
+
+    // Empty means the default layout was showing.
+    this._widgets = this._undoLayout ? this._parseWidgets(this._undoLayout) : cloneDefaultWidgets();
+    this._undoLayout = null;
+    this._saveWidgets();
+    this._rebuildWidgets();
+  };
+
+  _offerUndo(message) {
+    const layout = this._undoLayout;
+
+    this._layoutNotifier?.show(message, _('Click to undo'), false, () => {
+      // A later change may own the undo slot by now.
+      if (this._undoLayout === layout) {
+        this._undoLayoutChange();
+      };
+    });
   };
 
   _clearViews() {
@@ -651,6 +694,9 @@ class WidgetController {
   _destroyLayer() {
     this._workspaceIntegration.setSource(null);
     this._cancelActiveDrag();
+    this._widgetMenu?.destroy();
+    this._widgetMenu = null;
+    this._widgetMenuManager = null;
     this._clearViews();
     this._layer?.destroy();
     this._layer = null;
@@ -668,7 +714,8 @@ class WidgetController {
 
     this._layer = new St.Widget({
       style_class: 'widget-layer',
-      reactive: true,
+      // Reactive would swallow right-clicks meant for GNOME's own desktop menu.
+      reactive: false,
       x_expand: true,
       y_expand: true,
     });
@@ -704,6 +751,11 @@ class WidgetController {
     this._layer.set_position(monitor.x, monitor.y);
     this._layer.set_size(monitor.width, monitor.height);
     raiseActor(this._layer);
+
+    for (const view of this._views.values()) {
+      view.glass.setMonitor(this._monitorIndex());
+    };
+
     this._anchorWidgets();
     this._resolveLayout(null, false, false);
 
@@ -719,42 +771,33 @@ class WidgetController {
       background: dark ? '#242424' : '#ffffff',
       border: dark ? '#3d3d3d' : '#deddda',
       text: dark ? '#ffffff' : '#241f31',
-      muted: dark ? '#c0bfbc' : '#5e5c64',
-      glassStart: dark ? 'rgba(48, 50, 62, 0.55)' : 'rgba(255, 255, 255, 0.50)',
-      glassEnd: dark ? 'rgba(22, 23, 30, 0.38)' : 'rgba(255, 255, 255, 0.20)',
-      glassBorder: dark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.70)',
-      glassHighlight: dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.90)',
-      glassShadow: dark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.22)',
+      muted: dark ? '#d6d5db' : '#45434c',
     };
   };
 
-  _glassStyle(theme) {
+  _glassStyle() {
+    const dark = darkStyleEnabled(this._interfaceSettings);
+    const alpha = St.Settings.get().high_contrast ? 1 : 0.72;
+    const shadow = this._editMode
+      ? `0 0 20px ${hexToCssRgba(accentColor(this._interfaceSettings), 0.55)}`
+      : `0 10px 30px ${dark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.20)'}`;
+
+    // The background only shows when the blurred backdrop is off or unavailable.
     return [
-      'background-gradient-direction: vertical;',
-      `background-gradient-start: ${theme.glassStart};`,
-      `background-gradient-end: ${theme.glassEnd};`,
-      `border: 1px solid ${theme.glassBorder};`,
-      `box-shadow: 0 12px 32px ${theme.glassShadow}, inset 0 1px 0 ${theme.glassHighlight};`,
+      `border-radius: ${GLASS_RADIUS}px;`,
+      `background-color: ${dark ? `rgba(30, 31, 38, ${alpha})` : `rgba(246, 246, 250, ${alpha})`};`,
+      `box-shadow: ${shadow};`,
     ].join(' ');
-  };
-
-  _editBorderStyle() {
-    const accent = this._gnomeTheme().accent;
-
-    return `border: 2px solid ${accent}; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 20px ${hexToCssRgba(accent, 0.55)};`;
   };
 
   _styleForWidget(widget) {
     const theme = this._gnomeTheme();
     const widgetModule = WIDGETS.get(widget.type);
     const specific = widgetModule?.style ? widgetModule.style(theme) : '';
-    const base = `${this._glassStyle(theme)} ${specific}`;
+    const rim = widgetModule?.opaque ? 'rgba(255, 255, 255, 0.28)' : 'transparent';
+    const border = this._editMode ? `2px solid ${theme.accent}` : `1px solid ${rim}`;
 
-    if (!this._editMode) {
-      return base;
-    };
-
-    return `${base} ${this._editBorderStyle()}`;
+    return `border-radius: ${GLASS_RADIUS}px; ${theme.dark ? '' : 'text-shadow: none;'} ${specific} border: ${border};`;
   };
 
   _clearWeatherInfo() {
@@ -1069,8 +1112,9 @@ class WidgetController {
     const resetItem = new PopupMenu.PopupMenuItem(_('Reset Default Widgets'));
     resetItem.connectObject('activate', () => {
       this._widgets = cloneDefaultWidgets();
-      this._saveWidgets();
+      this._saveWidgets({undoable: true});
       this._rebuildWidgets();
+      this._offerUndo(_('Widgets reset to the default layout'));
     }, this);
 
     this._indicator.menu.addMenuItem(resetItem);
@@ -1100,6 +1144,7 @@ class WidgetController {
   _applyEditMode() {
     for (const view of this._views.values()) {
       view.actor.set_style(this._styleForWidget(view.widget));
+      view.glass.set_style(this._glassStyle());
 
       if (this._editMode) {
         this._makeDraggable(view);
@@ -1107,6 +1152,7 @@ class WidgetController {
 
         if (view.removeButton) {
           view.removeButton.visible = view.actor.visible;
+          view.resizeHandle.visible = view.actor.visible;
         };
       } else {
         if (view.draggable) {
@@ -1122,7 +1168,8 @@ class WidgetController {
   _removeEditControls(view) {
     view.removeButton?.destroy();
     view.removeButton = null;
-    view.removeButtonWidth = 0;
+    view.resizeHandle?.destroy();
+    view.resizeHandle = null;
   };
 
   _applyVisibility() {
@@ -1145,6 +1192,7 @@ class WidgetController {
 
       if (view.removeButton) {
         view.removeButton.visible = shouldShow && this._editMode;
+        view.resizeHandle.visible = shouldShow && this._editMode;
       };
     };
 
@@ -1180,7 +1228,7 @@ class WidgetController {
     widget.y = position.y;
     this._widgets.push(widget);
 
-    this._saveWidgets();
+    this._saveWidgets({undoable: true});
 
     const hideAll = this._layoutSettings.get_boolean('hide-all');
 
@@ -1193,9 +1241,15 @@ class WidgetController {
 
   removeWidget(id) {
     const view = this._views.get(id);
+    const widget = this._widgets.find(item => item.id === id);
 
-    this._widgets = this._widgets.filter(widget => widget.id !== id);
-    this._saveWidgets();
+    if (!widget) {
+      return;
+    };
+
+    this._widgets = this._widgets.filter(item => item !== widget);
+    this._saveWidgets({undoable: true});
+    this._offerUndo(_('%s widget removed').format(widgetLabel(widget.type)));
 
     if (!view) {
       this._syncDataProviders();
@@ -1322,14 +1376,33 @@ class WidgetController {
 
     actor.set_opacity(Math.round(this._widgetOpacity() * 2.55));
 
+    const glass = new GlassPane({
+      target: actor,
+      monitorIndex: this._monitorIndex(),
+      dark: darkStyleEnabled(this._interfaceSettings),
+      style: this._glassStyle(),
+      backdrop: !WIDGETS.get(widget.type)?.opaque && !St.Settings.get().high_contrast,
+    });
+
+    this._layer.add_child(glass);
     this._layer.add_child(actor);
     const view = {
       widget,
       actor,
+      glass,
       body,
       removeButton: null,
-      removeButtonWidth: 0,
+      resizeHandle: null,
     };
+
+    actor.connect('button-press-event', (_actor, event) => {
+      if (event.get_button() !== Clutter.BUTTON_SECONDARY) {
+        return Clutter.EVENT_PROPAGATE;
+      };
+
+      this._openWidgetMenu(widget, ...event.get_coords());
+      return Clutter.EVENT_STOP;
+    });
     this._views.set(widget.id, view);
 
     if (this._editMode) {
@@ -1340,26 +1413,6 @@ class WidgetController {
     this._fillWidgetBody(widget, body);
   };
 
-  _removeButtonPosition(widget, view) {
-    const [width] = sizeForWidget(widget);
-    const buttonWidth = view.removeButtonWidth || 24;
-
-    return {
-      x: widget.x + width - buttonWidth - 8,
-      y: widget.y + 8,
-    };
-  };
-
-  _positionRemoveButton(view) {
-    if (!view.removeButton) {
-      return;
-    };
-
-    const button = this._removeButtonPosition(view.widget, view);
-
-    view.removeButton.set_position(button.x, button.y);
-  };
-
   _syncEditControls(widget, animate = false) {
     const view = this._views.get(widget.id);
 
@@ -1367,20 +1420,23 @@ class WidgetController {
       return;
     };
 
-    const button = this._removeButtonPosition(widget, view);
+    const [width, height] = sizeForWidget(widget);
+    const targets = [
+      [view.removeButton, widget.y + 8],
+      [view.resizeHandle, widget.y + height - EDIT_CONTROL_SIZE - 8],
+    ];
 
-    if (animate && this._animationsEnabled()) {
-      view.removeButton.ease({
-        x: button.x,
-        y: button.y,
-        duration: 130,
-        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-      });
-    } else {
-      view.removeButton.set_position(button.x, button.y);
+    const x = widget.x + width - EDIT_CONTROL_SIZE - 8;
+
+    for (const [control, y] of targets) {
+      if (animate && this._animationsEnabled()) {
+        control.ease({x, y, duration: 130, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+      } else {
+        control.set_position(x, y);
+      };
+
+      raiseActor(control);
     };
-
-    raiseActor(view.removeButton);
   };
 
   _addEditControls(view) {
@@ -1390,7 +1446,7 @@ class WidgetController {
     };
 
     const removeButton = new St.Button({
-      style_class: 'icon-button',
+      style_class: 'widget-edit-control',
       icon_name: 'window-close-symbolic',
       reactive: true,
       can_focus: true,
@@ -1399,13 +1455,34 @@ class WidgetController {
     });
 
     this._layer.add_child(removeButton);
-    removeButton.ensure_style();
-    const [, buttonWidth] = removeButton.get_preferred_width(-1);
+    removeButton.set_size(EDIT_CONTROL_SIZE, EDIT_CONTROL_SIZE);
 
     removeButton.connectObject('clicked', () => this.removeWidget(view.widget.id), this);
 
+    const resizeHandle = new St.Icon({
+      style_class: 'widget-edit-control',
+      icon_name: 'view-fullscreen-symbolic',
+      reactive: true,
+      track_hover: true,
+      accessible_name: _('Resize widget'),
+    });
+
+    // The icon points at the top right; the handle sits at the bottom right.
+    resizeHandle.set_pivot_point(0.5, 0.5);
+    resizeHandle.rotation_angle_z = 90;
+    resizeHandle.set_size(EDIT_CONTROL_SIZE, EDIT_CONTROL_SIZE);
+    resizeHandle.connect('button-press-event', (_handle, event) => {
+      if (event.get_button() !== Clutter.BUTTON_PRIMARY) {
+        return Clutter.EVENT_PROPAGATE;
+      };
+
+      this._startResize(view, event);
+      return Clutter.EVENT_STOP;
+    });
+    this._layer.add_child(resizeHandle);
+
+    view.resizeHandle = resizeHandle;
     view.removeButton = removeButton;
-    view.removeButtonWidth = buttonWidth;
     this._syncEditControls(view.widget);
   };
 
@@ -1501,6 +1578,40 @@ class WidgetController {
     return Clutter.EVENT_STOP;
   };
 
+  /** Routes pointer events to one actor's drag until the button is released. */
+  _trackPointer(actor, {onMove, onEnd}) {
+    this._cancelActiveDrag();
+    this._dragging = true;
+    this._dragActor = actor;
+
+    global.stage.connectObject('captured-event', (_stage, event) => {
+      switch (event.type()) {
+        case Clutter.EventType.MOTION:
+          onMove(event);
+          return Clutter.EVENT_STOP;
+        case Clutter.EventType.BUTTON_RELEASE:
+          this._cancelActiveDrag();
+          onEnd();
+          return Clutter.EVENT_STOP;
+        default:
+          return Clutter.EVENT_PROPAGATE;
+      };
+    }, actor);
+  };
+
+  _raiseView(view) {
+    raiseActor(view.glass);
+    raiseActor(view.actor);
+    this._syncEditControls(view.widget);
+  };
+
+  _settleWidget(widget) {
+    this._clampWidget(widget);
+    this._resolveLayout(widget, true, false);
+    this._animateWidget(widget, true);
+    this._saveWidgets({undoable: true});
+  };
+
   _makeDraggable(view) {
     if (view.draggable) {
       return;
@@ -1509,97 +1620,129 @@ class WidgetController {
     view.draggable = true;
 
     const {actor, widget} = view;
-    let drag = null;
-
-    const finishDrag = () => {
-      if (!drag) {
-        return;
-      };
-
-      drag = null;
-      this._dragging = false;
-      this._clampWidget(widget);
-      this._resolveLayout(widget, true, false);
-      this._animateWidget(widget, true);
-      this._cancelActiveDrag();
-      this._saveWidgets();
-    };
-
-    const moveDrag = event => {
-      if (!drag) {
-        return;
-      };
-
-      const [stageX, stageY] = event.get_coords();
-      const [width, height] = sizeForWidget(widget);
-      const monitor = this._monitor();
-
-      if (!monitor) {
-        return;
-      };
-
-      const minY = Main.panel?.height ? Main.panel.height + WIDGET_GAP : WIDGET_GAP;
-      const x = clamp(drag.actorX + stageX - drag.stageX, WIDGET_GAP, Math.max(WIDGET_GAP, monitor.width - width - WIDGET_GAP));
-      const y = clamp(drag.actorY + stageY - drag.stageY, minY, Math.max(minY, monitor.height - height - WIDGET_GAP));
-
-      if (x === widget.x && y === widget.y) {
-        return;
-      };
-
-      widget.x = x;
-      widget.y = y;
-      actor.set_position(x, y);
-      this._positionRemoveButton(view);
-    };
 
     actor.connectObject('button-press-event', (_source, event) => {
-      if (event.get_button() !== 1) {
+      if (event.get_button() !== Clutter.BUTTON_PRIMARY || !this._editMode) {
         return Clutter.EVENT_PROPAGATE;
       };
 
-      if (!this._editMode) {
-        return Clutter.EVENT_PROPAGATE;
-      };
+      const [startX, startY] = event.get_coords();
+      const origin = {x: widget.x, y: widget.y};
 
-      this._cancelActiveDrag();
+      this._raiseView(view);
+      this._trackPointer(actor, {
+        onMove: moveEvent => {
+          const [stageX, stageY] = moveEvent.get_coords();
+          const [width, height] = sizeForWidget(widget);
+          const monitor = this._monitor();
 
-      const [stageX, stageY] = event.get_coords();
-      drag = {
-        stageX,
-        stageY,
-        actorX: widget.x,
-        actorY: widget.y,
-      };
+          if (!monitor) {
+            return;
+          };
 
-      raiseActor(actor);
-      this._syncEditControls(widget);
+          const minY = (Main.panel?.height ?? 0) + WIDGET_GAP;
 
-      this._dragging = true;
-      this._dragActor = actor;
-      global.stage.connectObject('captured-event', (_stage, capturedEvent) => {
-        if (!drag) {
-          return Clutter.EVENT_PROPAGATE;
-        };
-
-        const eventType = capturedEvent.type();
-        const isMotion = eventType === Clutter.EventType.MOTION || eventType === Clutter.EventType.MOTION_NOTIFY;
-        const isRelease = eventType === Clutter.EventType.BUTTON_RELEASE;
-
-        if (isMotion) {
-          moveDrag(capturedEvent);
-          return Clutter.EVENT_STOP;
-        };
-
-        if (isRelease) {
-          finishDrag();
-          return Clutter.EVENT_STOP;
-        };
-
-        return Clutter.EVENT_PROPAGATE;
-      }, actor);
+          widget.x = clamp(origin.x + stageX - startX, WIDGET_GAP, Math.max(WIDGET_GAP, monitor.width - width - WIDGET_GAP));
+          widget.y = clamp(origin.y + stageY - startY, minY, Math.max(minY, monitor.height - height - WIDGET_GAP));
+          actor.set_position(widget.x, widget.y);
+          this._syncEditControls(widget);
+        },
+        onEnd: () => this._settleWidget(widget),
+      });
 
       return Clutter.EVENT_STOP;
     }, this);
+  };
+
+  _startResize(view, event) {
+    const {actor, widget} = view;
+    const [startX, startY] = event.get_coords();
+    const [startWidth, startHeight] = sizeForWidget(widget);
+    const guides = [SMALL_WIDGET_SIZE, MEDIUM_WIDGET_WIDTH];
+    const grid = {gridSize: GRID_SIZE, snapToGrid: SNAP_TO_GRID, guides};
+
+    this._raiseView(view);
+    this._trackPointer(view.resizeHandle, {
+      onMove: moveEvent => {
+        const [stageX, stageY] = moveEvent.get_coords();
+        const monitor = this._monitor();
+
+        if (!monitor) {
+          return;
+        };
+
+        const width = resizedLength(startWidth + stageX - startX, {
+          ...grid, min: MIN_WIDGET_WIDTH, max: monitor.width - WIDGET_GAP - widget.x,
+        });
+        const height = resizedLength(startHeight + stageY - startY, {
+          ...grid, min: MIN_WIDGET_HEIGHT, max: monitor.height - WIDGET_GAP - widget.y,
+        });
+
+        if (width === widget.width && height === widget.height) {
+          return;
+        };
+
+        widget.width = width;
+        widget.height = height;
+        actor.set_size(width, height);
+        this._syncEditControls(widget);
+        this._fillWidgetBody(widget, view.body);
+      },
+      onEnd: () => this._settleWidget(widget),
+    });
+  };
+
+  _setWidgetSize(widget, size) {
+    [widget.width, widget.height] = WIDGET_SIZES[size];
+    widget.size = size;
+
+    this._settleWidget(widget);
+
+    const view = this._views.get(widget.id);
+
+    if (view) {
+      this._fillWidgetBody(widget, view.body);
+    };
+  };
+
+  _openWidgetMenu(widget, x, y) {
+    if (!this._widgetMenu) {
+      this._widgetMenu = new PopupMenu.PopupMenu(Main.layoutManager.dummyCursor, 0, St.Side.TOP);
+      this._widgetMenu.actor.add_style_class_name('background-menu');
+      Main.layoutManager.uiGroup.add_child(this._widgetMenu.actor);
+      this._widgetMenu.actor.hide();
+      this._widgetMenuManager = new PopupMenu.PopupMenuManager(this._layer);
+      this._widgetMenuManager.addMenu(this._widgetMenu);
+    };
+
+    const menu = this._widgetMenu;
+    const [width, height] = sizeForWidget(widget);
+    const sizeLabels = {small: _('Small'), medium: _('Medium'), large: _('Large')};
+
+    menu.removeAll();
+
+    for (const [size, dimensions] of Object.entries(WIDGET_SIZES)) {
+      const item = menu.addAction(sizeLabels[size], () => this._setWidgetSize(widget, size));
+      const current = dimensions[0] === width && dimensions[1] === height;
+
+      item.setOrnament(current ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);
+    };
+
+    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+    menu.addAction(this._editMode ? _('Done Editing') : _('Edit Widgets'), () => {
+      this._layoutSettings.set_boolean('edit-mode', !this._editMode);
+    });
+
+    if (this._undoLayout !== null) {
+      menu.addAction(_('Undo Last Change'), () => this._undoLayoutChange());
+    };
+
+    menu.addAction(_('Widget Settings'), () => this._extension.openPreferences());
+    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+    menu.addAction(_('Remove Widget'), () => this.removeWidget(widget.id));
+
+    Main.layoutManager.setDummyCursorGeometry(x, y, 0, 0);
+    menu.open();
   };
 
   _cancelActiveDrag() {

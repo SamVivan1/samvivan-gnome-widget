@@ -3,7 +3,7 @@ PREFIX  := $(HOME)/.local/share/gnome-shell/extensions/$(EXTUUID)
 GETTEXT_DOMAIN := desktop-widget
 POT := po/$(GETTEXT_DOMAIN).pot
 XGETTEXT_FLAGS = --language=JavaScript --keyword=_ --from-code=UTF-8 \
-	--package-name="Desktop Widget" --package-version=1.1.0 \
+	--package-name="Desktop Widget" --package-version=1.2.0 \
 	--copyright-holder="desktop-widget@samvivan"
 
 .PHONY: check
@@ -25,6 +25,14 @@ test-bridge:
 .PHONY: test-calendar
 test-calendar:
 	@python3 -m unittest tests/test_eds_events.py
+
+.PHONY: test-wizard
+test-wizard:
+	@python3 -m unittest tests/test_wizard.py
+
+.PHONY: wizard
+wizard:
+	@python3 tools/wizard.py
 
 .PHONY: pot
 pot:

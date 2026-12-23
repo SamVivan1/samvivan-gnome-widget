@@ -1,5 +1,4 @@
 .widget {
-    border-radius: 26px;
     padding: 15px;
     color: #f5f5f7;
     line-height: 1.35em;
@@ -11,11 +10,16 @@
     icon-size: 16px;
 }
 
-.icon-button {
-    min-width: 32px;
-    min-height: 32px;
+.widget-edit-control:hover,
+.widget-edit-control:focus {
+    background-color: rgba(110, 110, 122, 0.85);
+}
+
+.widget-edit-control {
+    icon-size: 16px;
+    padding: 7px;
     border-radius: 999px;
-    background-color: rgba(20, 20, 24, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.24);
+    background-color: rgba(60, 60, 68, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.38);
     color: #ffffff;
 }

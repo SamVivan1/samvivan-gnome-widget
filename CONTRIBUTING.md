@@ -52,9 +52,12 @@ glib-compile-schemas schemas/
 A nested headless shell catches JS errors without breaking your live session:
 
 ```bash
-mkdir -p /tmp/dwtest/xrt && chmod 700 /tmp/dwtest/xrt
-XDG_RUNTIME_DIR=/tmp/dwtest/xrt dbus-run-session -- gnome-shell --headless 2>&1 | tail -30
+T=$(mktemp -d)
+env HOME="$T" XDG_RUNTIME_DIR="$T" XDG_CONFIG_HOME="$T/.config" XDG_DATA_HOME="$T/.local/share" XDG_CACHE_HOME="$T/.cache" \
+  dbus-run-session -- bash -c './install.sh --force; timeout 20 gnome-shell --headless' 2>&1 | tail -30
 ```
+Set `HOME` and the `XDG_*` folders before `dbus-run-session`, as above. With only
+`XDG_RUNTIME_DIR` changed, the test shell reads and writes your real GNOME settings.
 
 ## Code style
 

@@ -25,6 +25,11 @@ const LYRIC_SCROLL_MS = 380;
 
 const ART_CACHE_MAX_FILES = 100;
 
+// Height taken by the padding, title, artist and progress bar around the cover.
+const ART_CHROME_HEIGHT = 96;
+const MIN_ART_SIZE = 64;
+const LYRICS_MIN_WIDTH = 340;
+
 const LineProgress = GObject.registerClass(
 	class LineProgress extends St.Widget {
 		_init(theme) {
@@ -317,7 +322,7 @@ const MediaView = GObject.registerClass(
 				y_expand: true,
 			});
 
-			const left = new St.BoxLayout({
+			this._left = new St.BoxLayout({
 				orientation: Clutter.Orientation.VERTICAL,
 				style_class: 'widget-media-left',
 				y_align: Clutter.ActorAlign.CENTER,
@@ -337,7 +342,7 @@ const MediaView = GObject.registerClass(
 			this._artPlaceholderStyle = `background-color: ${withAlpha(theme?.muted ?? '#888888', 0.15)}; border: 1px solid ${withAlpha(theme?.muted ?? '#888888', 0.25)};`;
 			this._artWrap.style = this._artPlaceholderStyle;
 			this._artIcon.style = `color: ${withAlpha(theme?.muted ?? '#888888', 0.6)};`;
-			left.add_child(this._artWrap);
+			this._left.add_child(this._artWrap);
 
 			this._title = createLabel('', 'widget-media-title', `color: ${theme.text};`);
 			this._artist = createLabel('', 'widget-media-artist', `color: ${theme.muted};`);
@@ -346,20 +351,19 @@ const MediaView = GObject.registerClass(
 			this._title.clutter_text.set_line_wrap(false);
 			this._artist.clutter_text.set_line_wrap(false);
 
-			left.add_child(this._title);
-			left.add_child(this._artist);
+			this._left.add_child(this._title);
+			this._left.add_child(this._artist);
 
 			this._progress = new LineProgress(theme);
-			left.add_child(this._progress);
+			this._left.add_child(this._progress);
 
 			this._lyricView = new LyricView(theme);
 			this._lyricView.setAnimate(this._animate);
 
-			main.add_child(left);
+			main.add_child(this._left);
 			main.add_child(this._lyricView);
 			this.add_child(main);
 
-			this.update();
 			this._scheduleTick();
 
 			this.connect('destroy', () => {
@@ -372,6 +376,20 @@ const MediaView = GObject.registerClass(
 				// never touch this actor after finalization.
 				this._artSeq++;
 			});
+		};
+
+		/** Fits the cover to the widget; narrow widgets show only the cover column. */
+		fit([width, height]) {
+			const lyrics = width >= LYRICS_MIN_WIDTH;
+			const room = lyrics ? width * 0.42 : width - 46;
+			const art = Math.round(Math.max(MIN_ART_SIZE, Math.min(height - ART_CHROME_HEIGHT, room)));
+
+			this._artWrap.set_size(art, art);
+			this._artIcon.icon_size = Math.round(art * 0.39);
+			this._left.set_width(art + 8);
+			this._left.x_expand = !lyrics;
+			this._left.x_align = lyrics ? Clutter.ActorAlign.START : Clutter.ActorAlign.CENTER;
+			this._lyricView.visible = lyrics;
 		};
 
 		_showLyrics() {
@@ -563,17 +581,12 @@ const MediaView = GObject.registerClass(
 			};
 
 			const uri = GLib.filename_to_uri(path, null);
-			const file = Gio.File.new_for_path(path);
 
-			this._artIcon.gicon = new Gio.FileIcon({file});
-			this._artIcon.icon_name = null;
-			this._artIcon.visible = true;
+			this._artIcon.visible = false;
 			this._artWrap.style = `${this._artPlaceholderStyle} background-image: url(${JSON.stringify(uri)});`;
 		};
 
 		_clearArt() {
-			this._artIcon.gicon = null;
-			this._artIcon.icon_name = 'audio-x-generic-symbolic';
 			this._artIcon.visible = true;
 			this._artWrap.style = this._artPlaceholderStyle ?? '';
 		};
@@ -658,7 +671,10 @@ const MediaView = GObject.registerClass(
 function buildView(params) {
 	const view = new MediaView(params);
 
+	// Lyrics are measured on update, which needs the styles of an actor on the stage.
 	params.body.add_child(view);
+	view.fit(params.sizeForWidget(params.widget));
+	view.update();
 
 	return view;
 };
@@ -669,6 +685,7 @@ export function render(params) {
 
 export function reconcile(params) {
 	if (params.body._mediaView) {
+		params.body._mediaView.fit(params.sizeForWidget(params.widget));
 		params.body._mediaView.update();
 		return;
 	};

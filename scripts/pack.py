@@ -3,8 +3,8 @@
 
 Usage: scripts/pack.py [repo-root]
 
-Dev-only files (README, Makefile, install/uninstall scripts, CI config, docs,
-screenshots, this scripts/ dir) are excluded from the packaged extension.
+Dev-only files (README, Makefile, CI config, docs, screenshots, this scripts/ dir)
+are excluded. install.sh and uninstall.sh stay in, because tools/wizard.py runs them.
 """
 import os
 import shutil
@@ -20,8 +20,6 @@ EXCLUDE_FILES = {
     "CONTRIBUTING.md",
     "eslint.config.js",
     "Makefile",
-    "install.sh",
-    "uninstall.sh",
     ".gitignore",
     "package.json",
 }
